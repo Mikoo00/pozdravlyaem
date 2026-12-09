@@ -94,11 +94,13 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       let mediaPath = draft.media_path;
       let mediaType = draft.media_type;
       if (mediaFile) {
-        const mediaForm = new FormData(); mediaForm.append('file', mediaFile); mediaForm.append('pageId', id);
-        const mediaResponse = await fetch('/api/media', { method: 'POST', body: mediaForm });
-        const mediaResult = await mediaResponse.json();
-        if (!mediaResponse.ok) throw new Error(mediaResult.error || 'Не удалось загрузить GIF или видео.');
-        mediaPath = mediaResult.path; mediaType = mediaResult.mime; uploadedMediaPath = mediaResult.path;
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Войдите в аккаунт для загрузки медиа.');
+        const extension = mediaFile.type === 'image/gif' ? 'gif' : mediaFile.type === 'video/mp4' ? 'mp4' : 'webm';
+        const path = user.id + '/' + id + '/' + crypto.randomUUID() + '.' + extension;
+        const { data: upload, error: uploadError } = await supabase.storage.from('media').upload(path, mediaFile, { contentType: mediaFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+        mediaPath = upload.path; mediaType = mediaFile.type as 'image/gif' | 'video/mp4' | 'video/webm'; uploadedMediaPath = upload.path;
       }
       const { error: updateError } = await supabase.from('pages').update({
         occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
@@ -182,8 +184,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         <label className="full">Заголовок страницы<input maxLength={100} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="С днём рождения, Аня!" /></label>
         <label className="full">Текст поздравления<textarea maxLength={3000} rows={5} value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} placeholder="Напишите несколько тёплых слов…" /></label>
         <div className="full"><label className="upload-label">Обложка <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => chooseFile(e.target.files?.[0] ?? null)} /></label>{(preview || draft.cover_path) && <div className="preview-wrap"><img src={preview || coverUrl(draft.cover_path)} alt="Предпросмотр обложки" /><button type="button" className="text-button" onClick={() => { setFile(null); setPreview(''); setDraft({ ...draft, cover_path: null }); }}>Убрать обложку</button></div>}</div>
-        {(mediaPreview || draft.media_path) && <div className="preview-wrap">{(mediaFile?.type === 'image/gif' || draft.media_type === 'image/gif') ? <img src={mediaPreview || mediaUrl(draft.media_path)} alt="Предпросмотр GIF"/> : <video src={mediaPreview || mediaUrl(draft.media_path)} controls muted playsInline/>}<button type="button" className="text-button" onClick={() => { setMediaFile(null); setMediaPreview(''); setDraft({ ...draft, media_path: null, media_type: null }); }}>Убрать медиа</button></div>}</div>
-        <div className="full"><label className="upload-label">Анимация или видео <span>GIF, MP4, WebM · до 50 МБ</span><input type="file" accept="image/gif,video/mp4,video/webm" onChange={e => chooseMedia(e.target.files?.[0] ?? null)} /></label>
+        <div className="full"><label className="upload-label">Анимация или видео <span>GIF, MP4, WebM · до 50 МБ</span><input type="file" accept="image/gif,video/mp4,video/webm" onChange={e => chooseMedia(e.target.files?.[0] ?? null)} /></label>{(mediaPreview || draft.media_path) && <div className="preview-wrap">{(mediaFile?.type === 'image/gif' || draft.media_type === 'image/gif') ? <img src={mediaPreview || mediaUrl(draft.media_path)} alt="Предпросмотр GIF"/> : <video src={mediaPreview || mediaUrl(draft.media_path)} controls muted playsInline/>}<button type="button" className="text-button" onClick={() => { setMediaFile(null); setMediaPreview(''); setDraft({ ...draft, media_path: null, media_type: null }); }}>Убрать медиа</button></div>}</div>
       </div>
       <div className="modal-footer"><button className="button ghost" onClick={() => setEditing(false)}>Отмена</button><button className="button secondary" disabled={busy} onClick={() => save(false)}>{busy ? 'Сохранение…' : 'Сохранить черновик'}</button><button className="button primary" disabled={busy} onClick={() => save(true)}>{busy ? 'Сохранение…' : 'Опубликовать'}</button></div>
     </section></div>}
