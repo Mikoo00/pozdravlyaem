@@ -42,17 +42,19 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   useEffect(()=>{
     let active=true;
-    Promise.all(items.map(async item=>{
+    Promise.all(items.filter(item=>item.slug).map(async item=>{
       try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'state'})});const d=await r.json();if(active&&r.ok){setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}}catch{}
     }));
     return()=>{active=false;};
   },[items]);
 
   async function toggleLike(item:Item){
+    if(!item.slug)return;
     try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'like'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось изменить отметку.');setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}catch(e){setError(e instanceof Error?e.message:'Не удалось поставить лайк.');}
   }
 
   async function openComments(item:Item){
+    if(!item.slug)return;
     setCommentsPost(item);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
     try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
   }
