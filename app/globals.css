@@ -140,3 +140,38 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .pwa-help-close{position:absolute;right:15px;top:13px}
 @media(min-width:900px){.pwa-install-banner{bottom:22px}}
 @media(prefers-reduced-motion:no-preference){.pwa-install-banner{animation:pwa-in .28s ease-out}@keyframes pwa-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}}
+
+
+/* Persistent mobile app navigation shared by every route */
+.app-bottom-nav{display:none}
+@media(max-width:700px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .app-bottom-nav{position:fixed;z-index:80;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;gap:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -5px 20px #28251c0a}
+  .app-bottom-nav a{width:25%;height:100%;display:grid;place-items:center;color:var(--ink);transition:color .16s ease,background .16s ease}
+  .app-bottom-nav a svg{display:block;width:25px;height:25px}
+  .app-bottom-nav a.active{color:var(--green)}
+  .app-bottom-nav a:active{background:var(--soft)}
+  .app-bottom-nav a:focus-visible{outline:2px solid var(--green);outline-offset:-5px;border-radius:12px}
+  .social-bottom-nav{display:none!important}
+  .social-main{padding-bottom:24px}
+  .site-legal-footer{padding:22px 18px calc(22px + env(safe-area-inset-bottom));}
+  .pwa-install-banner{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .social-toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+.site-legal-footer{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap;padding:26px 18px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
+.site-legal-footer nav{display:flex;gap:20px;flex-wrap:wrap}
+.site-legal-footer a{color:var(--green);font-weight:700}
+.social-post-action-group{gap:19px}
+.social-post-action-group a,.social-post-action-group button,.social-post-actions>button{width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink);padding:2px;border-radius:7px;transition:color .16s ease,background .16s ease,transform .16s ease}
+.social-post-action-group svg,.social-post-actions>button svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.social-post-action-group a:hover,.social-post-action-group button:hover,.social-post-actions>button:hover{color:var(--green);background:var(--soft);transform:translateY(-1px)}
+.social-post-action-group .post-action-like{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink)}
+.social-post-action-group .post-action-like svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.social-post-action-group .post-action-like b{font-size:12px;font-weight:600}
+.social-post-actions>button.saved{color:var(--gold)}
+@media(max-width:700px){
+  .social-post-actions{padding:10px 14px 7px}
+  .social-post-action-group{gap:18px}
+  .social-post-action-group a,.social-post-action-group button,.social-post-actions>button{width:30px;height:30px}
+  .social-post-action-group svg,.social-post-actions>button svg,.social-post-action-group .post-action-like svg{width:25px;height:25px}
+}
