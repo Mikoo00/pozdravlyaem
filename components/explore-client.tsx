@@ -103,8 +103,12 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
             <span className="social-post-media-recipient">Для {post.recipientName}</span>
           </Link>
           <div className="social-post-actions">
-            <div className="social-post-action-group"><span title="Количество отметок нравится">♡ <b>{post.likes}</b></span><Link href={'/'+post.slug+'#comments'} title="Открыть комментарии">▢</Link><button onClick={()=>void sharePost(post)} title="Поделиться">➤</button></div>
-            <button className={saved.includes(post.id)?'saved':''} onClick={()=>toggleSaved(post.id)} title={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'}>{saved.includes(post.id)?'▣':'▢'}</button>
+            <div className="social-post-action-group">
+              <span className="post-action-like" aria-label={post.likes+' отметок нравится'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg><b>{post.likes}</b></span>
+              <Link href={'/'+post.slug+'#comments'} title="Открыть комментарии" aria-label="Комментарии"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg></Link>
+              <button onClick={()=>void sharePost(post)} title="Поделиться" aria-label="Поделиться"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+            </div>
+            <button className={saved.includes(post.id)?'saved':''} onClick={()=>toggleSaved(post.id)} title={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'} aria-label={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.8a1 1 0 0 1 1-1Z"/></svg></button>
           </div>
           <div className="social-post-caption"><Link href={'/'+post.slug}><strong>{post.title}</strong></Link> · {post.occasion}. Поздравление для {post.recipientName}.</div>
           <div className="social-post-bottom"><Link href={'/'+post.slug}>Открыть публикацию и комментарии</Link><span>◉ {post.views} просмотров</span></div>
