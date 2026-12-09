@@ -2,10 +2,10 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { EventPage, Wish, PageStatus, WishStatus } from '@/lib/types';
+import type { EventPage, Wish, PageStatus } from '@/lib/types';
 
-type Draft = { id?: string; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null };
-const emptyDraft: Draft = { occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null };
+type Draft = { id?: string; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; media_path: string | null; media_type: string | null };
+const emptyDraft: Draft = { occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, media_path: null, media_type: null };
 const emojis: Record<string, string> = { 'День рождения': '🎂', 'Свадьба': '💍', 'Юбилей': '🌷', 'Другое событие': '✨' };
 
 export default function DashboardClient({ email, initialPages, initialWishes }: { email: string; initialPages: EventPage[]; initialWishes: Wish[] }) {
@@ -14,14 +14,16 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState('');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<'all' | PageStatus>('all');
-  const [tab, setTab] = useState<'pages' | 'moderation'>('pages');
+  const [tab, setTab] = useState<'pages' | 'comments'>('pages');
   const [toast, setToast] = useState('');
   const router = useRouter();
   const supabase = createClient();
-  const pending = wishes.filter(w => w.status === 'pending');
+  const commentCount = wishes.length;
   const filtered = pages.filter(p => filter === 'all' || p.status === filter);
   const counts = useMemo(() => ({
     all: pages.length,
@@ -32,10 +34,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
 
   function flash(message: string) { setToast(message); window.setTimeout(() => setToast(''), 3000); }
   function editPage(page?: EventPage) {
-    setDraft(page ? { id: page.id, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path } : emptyDraft);
-    setFile(null); setPreview(''); setEditing(true);
+    setDraft(page ? { id: page.id, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path, media_path: page.media_path, media_type: page.media_type } : emptyDraft);
+    setFile(null); setPreview(''); setMediaFile(null); setMediaPreview(''); setEditing(true);
   }
   function coverUrl(path: string | null) { return path ? supabase.storage.from('covers').getPublicUrl(path).data.publicUrl : ''; }
+  function mediaUrl(path: string | null) { return path ? supabase.storage.from('media').getPublicUrl(path).data.publicUrl : ''; }
+  function chooseMedia(next: File | null) { setMediaFile(next); setMediaPreview(next ? URL.createObjectURL(next) : ''); }
   function chooseFile(next: File | null) { setFile(next); setPreview(next ? URL.createObjectURL(next) : ''); }
 
   async function optimizeCover(source: File): Promise<File> {
@@ -61,8 +65,10 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       flash('Выберите JPG, PNG или WebP размером до 5 МБ.'); return;
     }
+    if (mediaFile && (!['image/gif', 'video/mp4', 'video/webm'].includes(mediaFile.type) || mediaFile.size > 50 * 1024 * 1024)) { flash('Выберите GIF, MP4 или WebM размером до 50 МБ.'); return; }
     setBusy(true);
     let uploadedPath: string | null = null;
+    let uploadedMediaPath: string | null = null;
     try {
       let id = draft.id;
       if (!id) {
@@ -85,13 +91,25 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         coverPath = result.path;
         uploadedPath = result.path;
       }
+      let mediaPath = draft.media_path;
+      let mediaType = draft.media_type;
+      if (mediaFile) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Войдите в аккаунт для загрузки медиа.');
+        const extension = mediaFile.type === 'image/gif' ? 'gif' : mediaFile.type === 'video/mp4' ? 'mp4' : 'webm';
+        const path = user.id + '/' + id + '/' + crypto.randomUUID() + '.' + extension;
+        const { data: upload, error: uploadError } = await supabase.storage.from('media').upload(path, mediaFile, { contentType: mediaFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+        mediaPath = upload.path; mediaType = mediaFile.type as 'image/gif' | 'video/mp4' | 'video/webm'; uploadedMediaPath = upload.path;
+      }
       const { error: updateError } = await supabase.from('pages').update({
         occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
-        title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath
+        title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath, media_path: mediaPath, media_type: mediaType
       }).eq('id', id);
       if (updateError) throw updateError;
       if (draft.cover_path && draft.cover_path !== coverPath) await supabase.storage.from('covers').remove([draft.cover_path]);
-      uploadedPath = null;
+      if (draft.media_path && draft.media_path !== mediaPath) await supabase.storage.from('media').remove([draft.media_path]);
+      uploadedPath = null; uploadedMediaPath = null;
       if (publish) {
         const previous = pages.find(p => p.id === id);
         const slug = previous?.slug || crypto.randomUUID().replaceAll('-', '').slice(0, 14);
@@ -101,10 +119,11 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       const { data: updated, error: readError } = await supabase.from('pages').select('*').eq('id', id).single();
       if (readError) throw readError;
       setPages(prev => prev.some(p => p.id === id) ? prev.map(p => p.id === id ? updated : p) : [updated, ...prev]);
-      setEditing(false); setDraft(emptyDraft); setFile(null); setPreview('');
+      setEditing(false); setDraft(emptyDraft); setFile(null); setPreview(''); setMediaFile(null); setMediaPreview('');
       flash(publish ? 'Страница опубликована!' : 'Черновик сохранён.');
     } catch (error) {
       if (uploadedPath) await supabase.storage.from('covers').remove([uploadedPath]);
+      if (uploadedMediaPath) await supabase.storage.from('media').remove([uploadedMediaPath]);
       flash(error instanceof Error ? error.message : 'Не удалось сохранить страницу.');
     } finally { setBusy(false); }
   }
@@ -118,11 +137,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     flash(status === 'published' ? 'Страница опубликована.' : 'Публикация снята.');
   }
 
-  async function moderate(wish: Wish, status: WishStatus) {
-    const { error } = await supabase.from('wishes').update({ status }).eq('id', wish.id);
+  async function deleteComment(wish: Wish) {
+    if (!confirm('Удалить этот публичный комментарий?')) return;
+    const { error } = await supabase.from('wishes').delete().eq('id', wish.id);
     if (error) { flash(error.message); return; }
-    setWishes(prev => prev.map(w => w.id === wish.id ? { ...w, status } : w));
-    flash(status === 'approved' ? 'Пожелание одобрено.' : 'Пожелание отклонено.');
+    setWishes(prev => prev.filter(w => w.id !== wish.id));
+    flash('Комментарий удалён.');
   }
 
   async function removePage(page: EventPage) {
@@ -144,18 +164,18 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   return <main className="app-shell">
     <header className="topbar"><a className="brand" href="/">поздрав<span>ляем</span><i>✳</i></a><div className="top-actions"><span className="user-email">{email}</span><button className="button ghost compact" onClick={signOut}>Выйти</button></div></header>
     <section className="welcome"><div><p className="eyebrow">ВАШ ЛИЧНЫЙ КАБИНЕТ</p><h1>Праздники, которые<br />остаются в памяти.</h1><p className="muted intro">Создавайте страницы событий, приглашайте гостей по одной ссылке и собирайте пожелания в одном месте.</p></div><button className="button primary" onClick={() => editPage()}>＋ Создать страницу</button></section>
-    <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{pending.length}</strong><span>Ждут модерации</span></article></section>
-    <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'moderation' ? 'active' : ''} onClick={() => setTab('moderation')}>Модерация <span className={pending.length ? 'count-hot' : ''}>{pending.length}</span></button></nav>
+    <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{commentCount}</strong><span>Всего комментариев</span></article></section>
+    <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'comments' ? 'active' : ''} onClick={() => setTab('comments')}>Комментарии <span>{commentCount}</span></button></nav>
     {tab === 'pages' ? <>
       <div className="toolbar"><h2>Мои события</h2><div className="filters">{(['all', 'published', 'draft', 'unpublished'] as const).map(f => <button key={f} className={filter === f ? 'selected' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Все' : f === 'published' ? 'Опубликованные' : f === 'draft' ? 'Черновики' : 'Снятые'}</button>)}</div></div>
       <section className="event-grid">{filtered.length ? filtered.map(page => <article className="event-card" key={page.id}>
         <div className="event-cover" style={page.cover_path ? { backgroundImage: "linear-gradient(180deg,#17251a12,#17251a55),url('" + coverUrl(page.cover_path) + "')" } : {}}><span className={'status ' + page.status}>{page.status === 'published' ? 'Опубликовано' : page.status === 'draft' ? 'Черновик' : 'Снято с публикации'}</span>{!page.cover_path && <span className="cover-emoji">{emojis[page.occasion] || '✨'}</span>}</div>
-        <div className="event-content"><p className="eyebrow">{page.occasion}</p><h3>{page.title}</h3><p className="muted">Для {page.recipient_name}</p><div className="card-meta"><span>{wishes.filter(w => w.page_id === page.id).length} пожеланий</span><span>{new Date(page.created_at).toLocaleDateString('ru-RU')}</span></div>
+        <div className="event-content"><p className="eyebrow">{page.occasion}</p><h3>{page.title}</h3><p className="muted">Для {page.recipient_name}</p><div className="card-meta"><span>{wishes.filter(w => w.page_id === page.id).length} комментариев</span><span>◉ {page.view_count ?? 0} · ♡ {page.like_count ?? 0}</span></div>
           <div className="card-actions"><button className="button secondary compact" onClick={() => editPage(page)}>Редактировать</button>{page.status === 'published' ? <><button className="button ghost compact" onClick={() => copyLink(page)}>Копировать ссылку</button><button className="button ghost compact" onClick={() => setStatus(page, 'unpublished')}>Снять</button></> : <button className="button primary compact" onClick={() => setStatus(page, 'published')}>Опубликовать</button>}{page.status !== 'published' && <button className="text-button danger" onClick={() => removePage(page)}>Удалить</button>}</div>
           {page.status === 'published' && <a className="public-link" href={'/' + page.slug} target="_blank" rel="noreferrer">Открыть публичную страницу ↗</a>}
         </div></article>) : <div className="empty-state"><span>✳</span><h3>Здесь пока пусто</h3><p>Создайте первую страницу праздника — это займёт всего пару минут.</p><button className="button primary" onClick={() => editPage()}>Создать страницу</button></div>}</section>
-    </> : <section className="moderation-list"><div className="toolbar"><h2>Пожелания гостей</h2><span className="muted">Одобряйте сообщения, которые увидит получатель.</span></div>
-      {pending.length ? pending.map(w => <article className="wish-row" key={w.id}><div className="wish-avatar">{w.author_name.slice(0, 1).toUpperCase()}</div><div className="wish-body"><div className="wish-heading"><strong>{w.author_name}</strong><span>{new Date(w.created_at).toLocaleString('ru-RU')}</span></div><p>{w.content}</p><small>Страница: {wishPage(w.page_id)?.title ?? 'Событие'}</small><div className="wish-actions"><button className="button primary compact" onClick={() => moderate(w, 'approved')}>Одобрить</button><button className="button ghost compact" onClick={() => moderate(w, 'rejected')}>Отклонить</button></div></div></article>) : <div className="empty-state"><span>♡</span><h3>Новых пожеланий нет</h3><p>Когда гости отправят сообщения, они появятся здесь.</p></div>}
+    </> : <section className="moderation-list"><div className="toolbar"><h2>Комментарии гостей</h2><span className="muted">Все сообщения публикуются сразу. При необходимости удаляйте спам.</span></div>
+      {wishes.length ? wishes.map(w => <article className="wish-row" key={w.id}><div className="wish-avatar">{w.author_name.slice(0, 1).toUpperCase()}</div><div className="wish-body"><div className="wish-heading"><strong>{w.author_name}</strong><span>{new Date(w.created_at).toLocaleString('ru-RU')}</span></div><p>{w.content}</p><small>Страница: {wishPage(w.page_id)?.title ?? 'Событие'} · {w.status === 'approved' ? 'Опубликован' : w.status === 'rejected' ? 'Скрыт' : 'Ожидает'}</small><div className="wish-actions"><button className="button ghost compact" onClick={() => deleteComment(w)}>Удалить комментарий</button></div></div></article>) : <div className="empty-state"><span>♡</span><h3>Комментариев пока нет</h3><p>Когда гости напишут что-нибудь хорошее, комментарии появятся здесь.</p></div>}
     </section>}
     <footer className="footer">«Поздравляем!» · Учебный проект · Данные сохраняются на сервере Supabase.</footer>
     {editing && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(false); }}><section className="editor-modal">
@@ -165,6 +185,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         <label className="full">Заголовок страницы<input maxLength={100} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="С днём рождения, Аня!" /></label>
         <label className="full">Текст поздравления<textarea maxLength={3000} rows={5} value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} placeholder="Напишите несколько тёплых слов…" /></label>
         <div className="full"><label className="upload-label">Обложка <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => chooseFile(e.target.files?.[0] ?? null)} /></label>{(preview || draft.cover_path) && <div className="preview-wrap"><img src={preview || coverUrl(draft.cover_path)} alt="Предпросмотр обложки" /><button type="button" className="text-button" onClick={() => { setFile(null); setPreview(''); setDraft({ ...draft, cover_path: null }); }}>Убрать обложку</button></div>}</div>
+        <div className="full"><label className="upload-label">Анимация или видео <span>GIF, MP4, WebM · до 50 МБ</span><input type="file" accept="image/gif,video/mp4,video/webm" onChange={e => chooseMedia(e.target.files?.[0] ?? null)} /></label>{(mediaPreview || draft.media_path) && <div className="preview-wrap">{(mediaFile?.type === 'image/gif' || draft.media_type === 'image/gif') ? <img src={mediaPreview || mediaUrl(draft.media_path)} alt="Предпросмотр GIF"/> : <video src={mediaPreview || mediaUrl(draft.media_path)} controls muted playsInline/>}<button type="button" className="text-button" onClick={() => { setMediaFile(null); setMediaPreview(''); setDraft({ ...draft, media_path: null, media_type: null }); }}>Убрать медиа</button></div>}</div>
       </div>
       <div className="modal-footer"><button className="button ghost" onClick={() => setEditing(false)}>Отмена</button><button className="button secondary" disabled={busy} onClick={() => save(false)}>{busy ? 'Сохранение…' : 'Сохранить черновик'}</button><button className="button primary" disabled={busy} onClick={() => save(true)}>{busy ? 'Сохранение…' : 'Опубликовать'}</button></div>
     </section></div>}

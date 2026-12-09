@@ -1,0 +1,8 @@
+'use client';
+import { useEffect, useState } from 'react';
+export default function Engagement({slug,initialViews,initialLikes}:{slug:string;initialViews:number;initialLikes:number}){
+  const [views,setViews]=useState(initialViews);const [likes,setLikes]=useState(initialLikes);const [liked,setLiked]=useState(false);const [busy,setBusy]=useState(false);
+  useEffect(()=>{let active=true;(async()=>{try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,action:'view'})});const d=await r.json();if(active&&r.ok&&typeof d.views==='number')setViews(d.views);}catch{}try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,action:'state'})});const d=await r.json();if(active&&r.ok){setLiked(Boolean(d.liked));if(typeof d.likes==='number')setLikes(d.likes);}}catch{}})();return()=>{active=false;};},[slug]);
+  async function toggle(){if(busy)return;setBusy(true);try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,action:'like'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось поставить отметку.');setLiked(Boolean(d.liked));setLikes(Number(d.likes)||0);}catch{}finally{setBusy(false);}}
+  return <div className="engagement-bar"><span className="engagement-views">◉ {views.toLocaleString('ru-RU')} просмотров</span><button className={liked?'like-button liked':'like-button'} onClick={toggle} disabled={busy} aria-pressed={liked}>♡ {likes.toLocaleString('ru-RU')} {liked?'Нравится':'Нравится'}</button></div>;
+}
