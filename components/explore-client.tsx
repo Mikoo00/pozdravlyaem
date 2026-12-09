@@ -38,6 +38,15 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   },[]);
 
   useEffect(()=>{
+    if(!commentsPost)return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setCommentsPost(null);};
+    window.addEventListener('keydown',onKey);
+    return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onKey);};
+  },[commentsPost]);
+
+  useEffect(()=>{
     const openSearch=()=>{setSearchOpen(true);window.setTimeout(()=>searchRef.current?.focus(),80);};
     window.addEventListener('wwishes:open-search',openSearch);
     if(new URLSearchParams(window.location.search).get('search')==='1')openSearch();
