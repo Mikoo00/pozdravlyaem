@@ -12,9 +12,7 @@ export async function POST(request:Request){
   if(recent.length>=5)return NextResponse.json({error:'Слишком много комментариев. Попробуйте через минуту.'},{status:429});
   recent.push(now);attempts.set(key,recent);
   const supabase=await createClient();
-  const {data:page,error:pageError}=await supabase.from('pages').select('id').eq('slug',parsed.data.slug).eq('status','published').maybeSingle();
-  if(pageError||!page)return NextResponse.json({error:'Эта страница сейчас недоступна.'},{status:404});
-  const {data,error}=await supabase.from('wishes').insert({page_id:page.id,author_name:parsed.data.authorName,content:parsed.data.content,status:'approved'}).select('id,author_name,content,created_at').single();
-  if(error)return NextResponse.json({error:'Не удалось сохранить комментарий. Попробуйте позже.'},{status:400});
-  return NextResponse.json({ok:true,comment:data},{status:201});
+  const {data,error}=await supabase.rpc('submit_public_comment',{p_slug:parsed.data.slug,p_author_name:parsed.data.authorName,p_content:parsed.data.content});
+  if(error)return NextResponse.json({error:error.message.includes('page_not_found')?'Эта страница сейчас недоступна.':'Не удалось сохранить комментарий. Попробуйте позже.'},{status:error.message.includes('page_not_found')?404:400});
+  return NextResponse.json({ok:true,comment:Array.isArray(data)?data[0]:data},{status:201});
 }
