@@ -6,6 +6,7 @@ import { SitePreferencesProvider } from '@/components/site-preferences';
 import CookieNotice from '@/components/cookie-notice';
 import SiteFooter from '@/components/site-footer';
 import PwaInstall from '@/components/pwa-install';
+import AppBottomNav from '@/components/app-bottom-nav';
 
 export const metadata: Metadata = {
   title: 'WWishes — тёплые слова в одном месте',
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         <SitePreferencesProvider>
           {children}
+          <AppBottomNav />
           <SiteFooter />
           <CookieNotice />
           <PwaInstall />
