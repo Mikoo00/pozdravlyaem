@@ -73,6 +73,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         if (error) throw error;
         id = data.id;
       }
+      if (!id) throw new Error('Не удалось определить идентификатор страницы.');
       let coverPath = draft.cover_path;
       if (file) {
         const form = new FormData();
