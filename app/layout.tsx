@@ -1,15 +1,47 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 import './animations.css';
 import { SitePreferencesProvider } from '@/components/site-preferences';
 import CookieNotice from '@/components/cookie-notice';
 import SiteFooter from '@/components/site-footer';
+import PwaInstall from '@/components/pwa-install';
 
 export const metadata: Metadata = {
   title: 'WWishes — тёплые слова в одном месте',
   description: 'WWishes — создавайте страницы праздников, делитесь поздравлениями и собирайте тёплые пожелания.',
+  applicationName: 'WWishes',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'WWishes',
+  },
+  icons: {
+    icon: '/wwishes-icon.svg',
+    shortcut: '/wwishes-icon.svg',
+    apple: '/wwishes-icon.svg',
+  },
 };
+
+export const viewport: Viewport = {
+  themeColor: '#171a17',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="ru"><body><SitePreferencesProvider>{children}<SiteFooter/><CookieNotice/></SitePreferencesProvider></body></html>;
+  return (
+    <html lang="ru">
+      <body>
+        <SitePreferencesProvider>
+          {children}
+          <SiteFooter />
+          <CookieNotice />
+          <PwaInstall />
+        </SitePreferencesProvider>
+      </body>
+    </html>
+  );
 }
