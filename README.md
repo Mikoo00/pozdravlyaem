@@ -25,7 +25,7 @@
 
 ## Локальный запуск
 1. Требуется Node.js 22 или новее.
-2. Создать проект Supabase и выполнить SQL-миграции из папки `supabase/migrations` по порядку: сначала `202612090001_initial_schema.sql`, затем `202612090002_optimize_read_policies.sql`.
+2. Создать проект Supabase и выполнить SQL-миграции из папки `supabase/migrations` по порядку: сначала `202612090001_initial_schema.sql`, затем `202612090002_optimize_read_policies.sql` и `202612090003_tighten_anon_grants.sql`.
 3. Скопировать `.env.example` в `.env.local` и заполнить значения:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
