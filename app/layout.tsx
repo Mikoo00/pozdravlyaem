@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/wwishes-icon.svg',
     shortcut: '/wwishes-icon.svg',
-    apple: '/wwishes-icon.svg',
+    apple: '/wwishes-icon-192.png',
   },
 };
 
