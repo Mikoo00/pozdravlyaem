@@ -14,7 +14,7 @@ export async function POST(request:Request){
   const supabase=await createClient();
   const {data:page,error:pageError}=await supabase.from('pages').select('id').eq('slug',parsed.data.slug).eq('status','published').maybeSingle();
   if(pageError||!page)return NextResponse.json({error:'Эта страница сейчас недоступна.'},{status:404});
-  const {error}=await supabase.from('wishes').insert({page_id:page.id,author_name:parsed.data.authorName,content:parsed.data.content,status:'pending'});
+  const {error}=await supabase.from('wishes').insert({page_id:page.id,author_name:parsed.data.authorName,content:parsed.data.content});
   if(error)return NextResponse.json({error:'Не удалось сохранить пожелание. Попробуйте позже.'},{status:400});
   return NextResponse.json({ok:true},{status:201});
 }
