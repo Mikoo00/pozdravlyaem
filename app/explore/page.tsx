@@ -25,9 +25,6 @@ export default async function ExplorePage() {
     };
   });
   return <main className="app-shell explore-shell">
-    <header className="topbar"><Link className="brand" href="/">WWishes<i>✳</i></Link><nav className="top-actions"><Link className="nav-link" href={user?'/dashboard':'/login'}>{user?'Мой кабинет':'Войти'}</Link>{user&&<Link className="button primary compact" href="/profile">Мой профиль</Link>}</nav></header>
-    <section className="explore-hero"><div><p className="eyebrow">ИДЕИ И ВДОХНОВЕНИЕ</p><h1>Праздники, которыми<br/>хочется делиться.</h1><p className="muted">Смотрите публичные поздравления, вдохновляйтесь оформлением и оставляйте добрые слова.</p></div><div className="explore-hero-mark">✳</div></section>
-    <ExploreClient items={items} initialHasMore={(pages ?? []).length===PAGE_SIZE}/>
-    <footer className="footer">WWishes · Тёплые слова объединяют.</footer>
+    <ExploreClient items={items} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)}/>
   </main>;
 }
