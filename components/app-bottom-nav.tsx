@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -13,6 +13,7 @@ function Icon({name}:{name:'home'|'search'|'plus'|'profile'}) {
 }
 export default function AppBottomNav({isAuthenticated=false}:{isAuthenticated?:boolean}) {
  const pathname=usePathname();
+ const router=useRouter();
  const [signedIn,setSignedIn]=useState(isAuthenticated);
  useEffect(()=>{
    const supabase=createClient();
@@ -26,7 +27,7 @@ export default function AppBottomNav({isAuthenticated=false}:{isAuthenticated?:b
  const active=(href:string)=>href==='/explore'?(pathname==='/explore'||pathname==='/'):href==='/profile'?pathname==='/profile':false;
  return <nav className="app-bottom-nav" aria-label="Основная навигация">
   <Link href="/explore" aria-label="Главная, лента" aria-current={active('/explore')?'page':undefined} className={active('/explore')?'active':''}><Icon name="home"/></Link>
-  <Link href="/explore#feed-search" aria-label="Поиск"><Icon name="search"/></Link>
+  <Link href="/explore?search=1" aria-label="Поиск" onClick={event=>{event.preventDefault();if(pathname==="/explore")window.dispatchEvent(new Event("wwishes:open-search"));else router.push("/explore?search=1");}}><Icon name="search"/></Link>
   <Link href={createHref} aria-label="Создать публикацию"><Icon name="plus"/></Link>
   <Link href={profileHref} aria-label="Мой профиль" aria-current={active('/profile')?'page':undefined} className={active('/profile')?'active':''}><Icon name="profile"/></Link>
  </nav>;
