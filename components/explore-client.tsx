@@ -31,7 +31,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [commentSending,setCommentSending]=useState(false);
   const [commentError,setCommentError]=useState('');
   const [commentsExpanded,setCommentsExpanded]=useState(false);
-  const sheetTouchY=useRef<number|null>(null);
   const commentsListRef=useRef<HTMLDivElement|null>(null);
   const sentinel=useRef<HTMLDivElement|null>(null);
   const searchRef=useRef<HTMLInputElement|null>(null);
@@ -76,12 +75,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   }
 
 
-  useEffect(()=>{
-    if(!commentsPost)return;
-    const list=commentsListRef.current;
-    if(!list)return;
-    list.scrollTop=list.scrollHeight;
-  },[comments,commentsPost,commentsLoading]);
 
   async function sendComment(){
     if(!commentsPost||commentSending)return;
@@ -199,8 +192,8 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
     {commentsPost&&<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
       <section className={"comments-sheet"+(commentsExpanded?" expanded":"")} role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
-        <div className="comments-sheet-handle" onTouchStart={e=>{sheetTouchY.current=e.touches[0]?.clientY??null;}} onTouchEnd={e=>{if(sheetTouchY.current===null)return;const delta=e.changedTouches[0].clientY-sheetTouchY.current;sheetTouchY.current=null;if(delta < -45)setCommentsExpanded(true);else if(delta > 55){if(commentsExpanded)setCommentsExpanded(false);else setCommentsPost(null);}}} onDoubleClick={()=>setCommentsExpanded(v=>!v)} aria-label="Потяните вверх, чтобы развернуть комментарии"/>
-        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></header>
+        <div className="comments-sheet-handle" aria-hidden="true"><span/></div>
+        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><div className="comments-sheet-actions"><button type="button" onClick={()=>setCommentsExpanded(v=>!v)} aria-label={commentsExpanded?"Свернуть панель":"Развернуть панель"}>{commentsExpanded?"⌄":"⌃"}</button><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></div></header>
         <div ref={commentsListRef} className="comments-sheet-list" aria-live="polite">
           {commentsLoading?<div className="comments-sheet-skeleton"><i/><i/><i/><i/></div>:comments.filter(c=>!c.parent_wish_id).length?comments.filter(c=>!c.parent_wish_id).map(comment=>{
             const replies=comments.filter(c=>c.parent_wish_id===comment.id);
@@ -219,10 +212,13 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
         {commentError&&<p className="comments-sheet-error" role="alert">{commentError}</p>}
         <div className="instagram-reactions" aria-label="Быстрые реакции">{['❤️','🙌','🔥','👏','😢','😍','😮','😂'].map(emoji=><button type="button" key={emoji} onClick={()=>setCommentText(v=>v+emoji)}>{emoji}</button>)}</div>
         <form className="comments-sheet-form instagram-composer" onSubmit={e=>{e.preventDefault();void sendComment();}}>
-          {replyTo&&<div className="instagram-replying">Ответ на комментарий <button type="button" onClick={()=>setReplyTo(null)}>Отмена</button></div>}
-          <span className="comments-sheet-avatar composer-avatar">{(commentName.trim()||'Г').slice(0,1).toUpperCase()}</span>
-          <div className="instagram-composer-input"><input value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder={replyTo?'Напишите ответ…':'Оставьте комментарий…'} maxLength={1000} aria-label="Текст комментария" required/><input className="instagram-name-input" value={commentName} onChange={e=>setCommentName(e.target.value)} placeholder="Имя" maxLength={60} aria-label="Ваше имя (необязательно)"/></div>
-          <button type="submit" className="instagram-send" disabled={commentSending||commentText.trim().length<2}>{commentSending?'…':'Опубликовать'}</button>
+          {replyTo&&<div className="instagram-replying">Вы отвечаете на комментарий <button type="button" onClick={()=>setReplyTo(null)}>Отмена</button></div>}
+          <span className="comments-sheet-avatar composer-avatar">{(commentName.trim()||"Г").slice(0,1).toUpperCase()}</span>
+          <div className="instagram-composer-input">
+            <textarea value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder={replyTo?"Напишите ответ…":"Напишите комментарий…"} maxLength={1000} aria-label="Текст комментария" rows={2} required/>
+            <input className="instagram-name-input" value={commentName} onChange={e=>setCommentName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={60} aria-label="Ваше имя (необязательно)"/>
+          </div>
+          <button type="submit" className="instagram-send" disabled={commentSending||commentText.trim().length<2}>{commentSending?"Отправка…":"Отправить"}</button>
         </form>
       </section>
     </div>}
