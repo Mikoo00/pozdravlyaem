@@ -9,6 +9,8 @@ export default async function ExplorePage() {
     supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,view_count,like_count,created_at,owner_id').eq('status','published').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1),
     supabase.auth.getUser()
   ]);
+  const [{ data: currentProfile }] = user ? await Promise.all([supabase.from('profiles').select('avatar_path').eq('user_id', user.id).maybeSingle()]) : [{ data: null }];
+  const currentAvatarUrl = currentProfile?.avatar_path ? supabase.storage.from('avatars').getPublicUrl(currentProfile.avatar_path).data.publicUrl : null;
   const ownerIds = [...new Set((pages ?? []).map(p => p.owner_id))];
   const { data: profiles } = ownerIds.length
     ? await supabase.from('profiles').select('user_id,display_name,bio,avatar_path').in('user_id',ownerIds)
@@ -25,6 +27,6 @@ export default async function ExplorePage() {
     };
   });
   return <main className="app-shell explore-shell">
-    <ExploreClient items={items} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)}/>
+    <ExploreClient items={items} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)} currentAvatarUrl={currentAvatarUrl}/>
   </main>;
 }
