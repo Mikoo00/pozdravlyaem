@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 const schema = z.object({ slug:z.string().min(8).max(64), authorName:z.string().trim().min(2).max(60), content:z.string().trim().min(2).max(1000), parentWishId:z.string().uuid().optional() });
 const likeSchema=z.object({action:z.literal('like'),wishId:z.string().uuid()});
 const attempts = new Map<string, number[]>();
-async function getVisitor(){const store=await cookies();let visitor=store.get('pozdravlyaem_visitor')?.value;if(!visitor||!/^[0-9a-f-]{36}$/i.test(visitor))visitor=crypto.randomUUID();return {visitor,store};}
+async function getVisitor(){const store=await cookies();let visitor=store.get('pozdravlyaem_visitor')?.value;if(!visitor||!/^[0-9a-f-]{36}$/i.test(visitor))visitor=crypto.randomUUID();return {visitor};}
 
 export async function GET(request:Request){
   const slug=new URL(request.url).searchParams.get('slug')||'';
@@ -15,7 +15,7 @@ export async function GET(request:Request){
   if(pageError||!page)return NextResponse.json({error:'Публикация не найдена.'},{status:404});
   const {data:comments,error}=await supabase.from('wishes').select('id,author_name,content,created_at,parent_wish_id').eq('page_id',page.id).eq('status','approved').order('created_at',{ascending:true}).limit(150);
   if(error)return NextResponse.json({error:'Не удалось загрузить комментарии.'},{status:500});
-  const {visitor,store}=await getVisitor();
+  const {visitor}=await getVisitor();
   const ids=(comments??[]).map(c=>c.id);
   let states:Record<string,{likes:number;liked:boolean}>={};
   if(ids.length){const {data}=await supabase.rpc('get_wish_like_states',{p_wish_ids:ids,p_visitor_id:visitor});for(const row of data??[])states[row.wish_id]={likes:Number(row.like_count)||0,liked:Boolean(row.liked)};}
