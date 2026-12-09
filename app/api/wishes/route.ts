@@ -27,7 +27,7 @@ export async function POST(request:Request){
   let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:'Некорректный формат запроса.'},{status:400});}
   const likeParsed=likeSchema.safeParse(body);
   const supabase=await createClient();
-  const {visitor,store}=await getVisitor();
+  const {visitor}=await getVisitor();
   if(likeParsed.success){
     const {data,error}=await supabase.rpc('toggle_wish_like',{p_wish_id:likeParsed.data.wishId,p_visitor_id:visitor});
     if(error)return NextResponse.json({error:'Не удалось поставить отметку «Нравится».'},{status:400});
