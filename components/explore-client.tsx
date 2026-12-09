@@ -30,6 +30,9 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [commentsLoading,setCommentsLoading]=useState(false);
   const [commentSending,setCommentSending]=useState(false);
   const [commentError,setCommentError]=useState('');
+  const [commentsExpanded,setCommentsExpanded]=useState(false);
+  const sheetTouchY=useRef<number|null>(null);
+  const commentsListRef=useRef<HTMLDivElement|null>(null);
   const sentinel=useRef<HTMLDivElement|null>(null);
   const searchRef=useRef<HTMLInputElement|null>(null);
 
@@ -68,9 +71,17 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function openComments(item:Item){
     if(!item.slug)return;
-    setCommentsPost(item);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
+    setCommentsPost(item);setCommentsExpanded(false);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
     try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);setVisibleReplies({});setReplyTo(null);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
   }
+
+
+  useEffect(()=>{
+    if(!commentsPost)return;
+    const list=commentsListRef.current;
+    if(!list)return;
+    list.scrollTop=list.scrollHeight;
+  },[comments,commentsPost,commentsLoading]);
 
   async function sendComment(){
     if(!commentsPost||commentSending)return;
@@ -187,10 +198,10 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     </main>
 
     {commentsPost&&<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
-      <section className="comments-sheet" role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
-        <div className="comments-sheet-handle"/>
+      <section className={"comments-sheet"+(commentsExpanded?" expanded":"")} role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
+        <div className="comments-sheet-handle" onTouchStart={e=>{sheetTouchY.current=e.touches[0]?.clientY??null;}} onTouchEnd={e=>{if(sheetTouchY.current===null)return;const delta=e.changedTouches[0].clientY-sheetTouchY.current;sheetTouchY.current=null;if(delta < -45)setCommentsExpanded(true);else if(delta > 55){if(commentsExpanded)setCommentsExpanded(false);else setCommentsPost(null);}}} onDoubleClick={()=>setCommentsExpanded(v=>!v)} aria-label="Потяните вверх, чтобы развернуть комментарии"/>
         <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></header>
-        <div className="comments-sheet-list" aria-live="polite">
+        <div ref={commentsListRef} className="comments-sheet-list" aria-live="polite">
           {commentsLoading?<div className="comments-sheet-skeleton"><i/><i/><i/><i/></div>:comments.filter(c=>!c.parent_wish_id).length?comments.filter(c=>!c.parent_wish_id).map(comment=>{
             const replies=comments.filter(c=>c.parent_wish_id===comment.id);
             return <article className="instagram-comment" key={comment.id}>
