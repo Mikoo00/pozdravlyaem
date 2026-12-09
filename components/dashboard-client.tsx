@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import type { EventPage, Wish, PageStatus, WishStatus } from '@/lib/types';
+import type { EventPage, Wish, PageStatus } from '@/lib/types';
 
 type Draft = { id?: string; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; media_path: string | null; media_type: string | null };
 const emptyDraft: Draft = { occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, media_path: null, media_type: null };
