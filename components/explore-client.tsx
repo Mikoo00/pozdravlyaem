@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
+type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
+
 type Item = {
   id:string; slug:string|null; ownerId:string; title:string; occasion:string; recipientName:string;
   coverUrl:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
@@ -20,7 +22,9 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [likedById,setLikedById]=useState<Record<string,boolean>>({});
   const [likesById,setLikesById]=useState<Record<string,number>>({});
   const [commentsPost,setCommentsPost]=useState<Item|null>(null);
-  const [comments,setComments]=useState<{id:string;author_name:string;content:string;created_at:string}[]>([]);
+  const [comments,setComments]=useState<FeedComment[]>([]);
+  const [replyTo,setReplyTo]=useState<string|null>(null);
+  const [visibleReplies,setVisibleReplies]=useState<Record<string,boolean>>({});
   const [commentName,setCommentName]=useState('');
   const [commentText,setCommentText]=useState('');
   const [commentsLoading,setCommentsLoading]=useState(false);
@@ -56,16 +60,21 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   async function openComments(item:Item){
     if(!item.slug)return;
     setCommentsPost(item);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
-    try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
+    try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);setVisibleReplies({});setReplyTo(null);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
   }
 
   async function sendComment(){
     if(!commentsPost||commentSending)return;
     setCommentSending(true);setCommentError('');
-    try{const r=await fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:commentsPost.slug,authorName:commentName.trim()||'Гость',content:commentText})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось отправить комментарий.');setComments(v=>[...v,d.comment].filter(Boolean));setCommentText('');}
+    try{const r=await fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:commentsPost.slug,authorName:commentName.trim()||'Гость',content:commentText,...(replyTo?{parentWishId:replyTo}:{})})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось отправить комментарий.');setComments(v=>[...v,d.comment].filter(Boolean));if(replyTo)setVisibleReplies(v=>({...v,[replyTo]:true}));setReplyTo(null);setCommentText('');}
     catch(e){setCommentError(e instanceof Error?e.message:'Не удалось отправить комментарий.');}
     finally{setCommentSending(false);}
   }
+
+  async function toggleCommentLike(comment:FeedComment){
+    try{const r=await fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'like',wishId:comment.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось поставить лайк.');setComments(v=>v.map(c=>c.id===comment.id?{...c,liked:Boolean(d.liked),likes:Number(d.likes)||0}:c));}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось поставить лайк.');}
+  }
+  function commentAge(date:string){const seconds=Math.max(0,Math.floor((Date.now()-new Date(date).getTime())/1000));if(seconds<60)return 'только что';if(seconds<3600)return Math.floor(seconds/60)+' мин.';if(seconds<86400)return Math.floor(seconds/3600)+' ч.';if(seconds<604800)return Math.floor(seconds/86400)+' дн.';return new Date(date).toLocaleDateString('ru-RU');}
 
   const loadMore=useCallback(async()=>{
     if(loading||!hasMore)return;
@@ -170,15 +179,30 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
     {commentsPost&&<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
       <section className="comments-sheet" role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
-        <div className="comments-sheet-handle"/><header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></header>
-        <p className="comments-sheet-subtitle">{commentsPost.title}</p>
+        <div className="comments-sheet-handle"/>
+        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></header>
         <div className="comments-sheet-list" aria-live="polite">
-          {commentsLoading?<p className="comments-sheet-empty">Загружаю комментарии…</p>:comments.length?comments.map(comment=><article className="comments-sheet-item" key={comment.id}><span className="comments-sheet-avatar">{(comment.author_name||'Г').slice(0,1).toUpperCase()}</span><div><strong>{comment.author_name}</strong><p>{comment.content}</p><time>{new Date(comment.created_at).toLocaleDateString('ru-RU')}</time></div></article>):<p className="comments-sheet-empty">Пока нет комментариев. Будь первым, кто оставит добрые слова.</p>}
+          {commentsLoading?<div className="comments-sheet-skeleton"><i/><i/><i/><i/></div>:comments.filter(c=>!c.parent_wish_id).length?comments.filter(c=>!c.parent_wish_id).map(comment=>{
+            const replies=comments.filter(c=>c.parent_wish_id===comment.id);
+            return <article className="instagram-comment" key={comment.id}>
+              <span className="comments-sheet-avatar">{(comment.author_name||'Г').slice(0,1).toUpperCase()}</span>
+              <div className="instagram-comment-body">
+                <p><strong>{comment.author_name}</strong> {comment.content}</p>
+                <div className="instagram-comment-meta"><time>{commentAge(comment.created_at)}</time><button type="button" onClick={()=>{setReplyTo(comment.id);setCommentText('');}}>Ответить</button>{comment.likes>0&&<span>{comment.likes} отметок «Нравится»</span>}</div>
+                {replies.length>0&&<button className="instagram-view-replies" type="button" onClick={()=>setVisibleReplies(v=>({...v,[comment.id]:!v[comment.id]}))}><span/> {visibleReplies[comment.id]?'Скрыть ответы':`Показать ещё ${replies.length} ${replies.length===1?'ответ':replies.length<5?'ответа':'ответов'}`}</button>}
+                {visibleReplies[comment.id]&&replies.map(reply=><div className="instagram-reply" key={reply.id}><span className="comments-sheet-avatar small">{(reply.author_name||'Г').slice(0,1).toUpperCase()}</span><div className="instagram-comment-body"><p><strong>{reply.author_name}</strong> {reply.content}</p><div className="instagram-comment-meta"><time>{commentAge(reply.created_at)}</time><button type="button" onClick={()=>{setReplyTo(comment.id);setCommentText('');}}>Ответить</button>{reply.likes>0&&<span>{reply.likes}</span>}</div></div><button type="button" className={'instagram-comment-like'+(reply.liked?' liked':'')} onClick={()=>void toggleCommentLike(reply)} aria-label="Нравится ответ">♥</button></div>)}
+              </div>
+              <button type="button" className={'instagram-comment-like'+(comment.liked?' liked':'')} onClick={()=>void toggleCommentLike(comment)} aria-label="Нравится комментарий"><span>♥</span><small>{comment.likes||''}</small></button>
+            </article>;
+          }):<p className="comments-sheet-empty">Пока нет комментариев. Начните разговор первым!</p>}
         </div>
-        <form className="comments-sheet-form" onSubmit={e=>{e.preventDefault();void sendComment();}}>
-          <input value={commentName} onChange={e=>setCommentName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={60} aria-label="Ваше имя"/>
-          <div><input value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder="Добавьте комментарий…" maxLength={1000} aria-label="Текст комментария" required/><button type="submit" disabled={commentSending||commentText.trim().length<2}>{commentSending?'…':'Отправить'}</button></div>
-          {commentError&&<p role="alert">{commentError}</p>}
+        {commentError&&<p className="comments-sheet-error" role="alert">{commentError}</p>}
+        <div className="instagram-reactions" aria-label="Быстрые реакции">{['❤️','🙌','🔥','👏','😢','😍','😮','😂'].map(emoji=><button type="button" key={emoji} onClick={()=>setCommentText(v=>v+emoji)}>{emoji}</button>)}</div>
+        <form className="comments-sheet-form instagram-composer" onSubmit={e=>{e.preventDefault();void sendComment();}}>
+          {replyTo&&<div className="instagram-replying">Ответ на комментарий <button type="button" onClick={()=>setReplyTo(null)}>Отмена</button></div>}
+          <span className="comments-sheet-avatar composer-avatar">{(commentName.trim()||'Г').slice(0,1).toUpperCase()}</span>
+          <div className="instagram-composer-input"><input value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder={replyTo?'Напишите ответ…':'Оставьте комментарий…'} maxLength={1000} aria-label="Текст комментария" required/><input className="instagram-name-input" value={commentName} onChange={e=>setCommentName(e.target.value)} placeholder="Имя" maxLength={60} aria-label="Ваше имя (необязательно)"/></div>
+          <button type="submit" className="instagram-send" disabled={commentSending||commentText.trim().length<2}>{commentSending?'…':'Опубликовать'}</button>
         </form>
       </section>
     </div>}
