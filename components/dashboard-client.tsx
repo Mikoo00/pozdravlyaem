@@ -162,7 +162,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const wishPage = (id: string) => pages.find(p => p.id === id);
 
   return <main className="app-shell">
-    <header className="topbar"><a className="brand" href="/">поздрав<span>ляем</span><i>✳</i></a><div className="top-actions"><span className="user-email">{email}</span><button className="button ghost compact" onClick={signOut}>Выйти</button></div></header>
+    <header className="topbar"><a className="brand" href="/">поздрав<span>ляем</span><i>✳</i></a><nav className="top-actions"><a className="nav-link" href="/explore">Публичные публикации</a><a className="nav-link" href="/profile">Профиль</a><span className="user-email">{email}</span><button className="button ghost compact" onClick={signOut}>Выйти</button></nav></header>
     <section className="welcome"><div><p className="eyebrow">ВАШ ЛИЧНЫЙ КАБИНЕТ</p><h1>Праздники, которые<br />остаются в памяти.</h1><p className="muted intro">Создавайте страницы событий, приглашайте гостей по одной ссылке и собирайте пожелания в одном месте.</p></div><button className="button primary" onClick={() => editPage()}>＋ Создать страницу</button></section>
     <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{commentCount}</strong><span>Всего комментариев</span></article></section>
     <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'comments' ? 'active' : ''} onClick={() => setTab('comments')}>Комментарии <span>{commentCount}</span></button></nav>
