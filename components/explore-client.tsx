@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
@@ -190,10 +191,10 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
       {shareMessage&&<div className="social-toast" role="status">{shareMessage}</div>}
     </main>
 
-    {commentsPost&&<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
+    {commentsPost&&typeof document!=="undefined"&&createPortal(<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
       <section className={"comments-sheet"+(commentsExpanded?" expanded":"")} role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
         <div className="comments-sheet-handle" aria-hidden="true"><span/></div>
-        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><div className="comments-sheet-actions"><button type="button" onClick={()=>setCommentsExpanded(v=>!v)} aria-label={commentsExpanded?"Свернуть панель":"Развернуть панель"}>{commentsExpanded?"⌄":"⌃"}</button><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></div></header>
+        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><div className="comments-sheet-actions"><button type="button" onClick={()=>setCommentsExpanded(v=>!v)} aria-label={commentsExpanded?"Свернуть панель":"Развернуть панель"}>{commentsExpanded?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>}</button><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></div></header>
         <div ref={commentsListRef} className="comments-sheet-list" aria-live="polite">
           {commentsLoading?<div className="comments-sheet-skeleton"><i/><i/><i/><i/></div>:comments.filter(c=>!c.parent_wish_id).length?comments.filter(c=>!c.parent_wish_id).map(comment=>{
             const replies=comments.filter(c=>c.parent_wish_id===comment.id);
@@ -221,7 +222,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           <button type="submit" className="instagram-send" disabled={commentSending||commentText.trim().length<2}>{commentSending?"Отправка…":"Отправить"}</button>
         </form>
       </section>
-    </div>}
+    </div>,document.body)}
 
 
     <aside className="social-rightbar">
