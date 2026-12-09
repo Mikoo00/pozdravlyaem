@@ -275,3 +275,14 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:701px){.comments-sheet-backdrop{align-items:center;padding:25px}.comments-sheet{height:min(780px,84vh);border:1px solid var(--line);border-radius:20px;padding-bottom:14px}}
 @media(max-width:700px){.comments-sheet{width:100%;height:min(84dvh,850px);border-radius:19px 19px 0 0}.comments-sheet-list{padding-left:14px;padding-right:14px}.instagram-composer{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.comments-sheet-skeleton i{animation:none}}
+
+
+/* Reliable touch scrolling and drag-to-expand for the comments sheet */
+.comments-sheet{display:flex!important;flex-direction:column!important;min-height:0;height:min(84dvh,820px);overscroll-behavior:contain}
+.comments-sheet.expanded{height:94dvh;max-height:94dvh}
+.comments-sheet-handle{position:relative;flex:0 0 22px!important;width:100%!important;height:22px!important;margin:0!important;background:transparent!important;opacity:1!important;touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center}
+.comments-sheet-handle::after{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--muted);opacity:.55}
+.comments-sheet-list{display:block;flex:1 1 0%!important;min-height:0!important;height:0!important;max-height:none!important;width:100%;overflow-x:hidden!important;overflow-y:scroll!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain;touch-action:pan-y;position:relative;pointer-events:auto}
+.comments-sheet-list>*{flex-shrink:0}
+@media(max-width:700px){.comments-sheet{height:84dvh;max-height:84dvh}.comments-sheet.expanded{height:94dvh;max-height:94dvh}}
+@media(prefers-reduced-motion:no-preference){.comments-sheet{transition:height .22s ease,max-height .22s ease}}
