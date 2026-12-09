@@ -88,7 +88,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           <div><p className="eyebrow">СООБЩЕСТВО WWISHES</p><h1>Лента</h1></div>
           <Link className="button primary compact" href={isAuthenticated?'/dashboard':'/login'}>＋ Создать</Link>
         </div>
-        <label className="social-search"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов"/></label>
+        <label id="feed-search" className="social-search"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов"/></label>
         <div className="social-feed-filters"><button className={sort==='new'?'selected':''} onClick={()=>setSort('new')}>Для вас · новые</button><button className={sort==='popular'?'selected':''} onClick={()=>setSort('popular')}>Популярные</button><span>{items.length}{hasMore?'+':''} публикаций</span></div>
 
         {filtered.length ? <div className="social-post-list">{filtered.map(post=><article className="social-post" key={post.id}>
@@ -128,11 +128,5 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
       <p className="social-side-legal">WWishes · Тёплые слова объединяют.</p>
     </aside>
 
-    <nav className="social-bottom-nav" aria-label="Мобильная навигация">
-      <Link href="/explore" aria-label="Лента" className="active">⌂</Link>
-      <button onClick={()=>searchRef.current?.focus()} aria-label="Поиск">⌕</button>
-      <Link href={isAuthenticated?'/dashboard':'/login'} aria-label="Создать">＋</Link>
-      <Link href={isAuthenticated?'/profile':'/login'} aria-label="Профиль">◉</Link>
-    </nav>
   </div>;
 }
