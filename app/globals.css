@@ -286,3 +286,103 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .comments-sheet-list>*{flex-shrink:0}
 @media(max-width:700px){.comments-sheet{height:84dvh;max-height:84dvh}.comments-sheet.expanded{height:94dvh;max-height:94dvh}}
 @media(prefers-reduced-motion:no-preference){.comments-sheet{transition:height .22s ease,max-height .22s ease}}
+
+
+/* Stable, touch-native WWishes comments sheet */
+.comments-sheet-backdrop{
+  z-index:200!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;
+  padding:0!important;background:rgba(0,0,0,.58)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  animation:ww-comments-fade .18s ease-out both;overscroll-behavior:contain;
+}
+.comments-sheet{
+  position:relative!important;display:flex!important;flex-direction:column!important;gap:0!important;
+  width:min(640px,100%)!important;height:min(78dvh,740px)!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 8px)!important;min-height:280px!important;
+  margin:0!important;padding:0 0 calc(8px + env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;border:1px solid var(--line)!important;border-bottom:0!important;
+  border-radius:20px 20px 0 0!important;background:var(--card)!important;color:var(--ink)!important;
+  box-shadow:0 -8px 32px rgba(0,0,0,.18)!important;will-change:transform;
+  animation:ww-comments-enter .28s cubic-bezier(.22,.75,.25,1) both!important;
+  transition:none!important;overscroll-behavior:contain;
+}
+.comments-sheet.expanded{height:94dvh!important;max-height:94dvh!important}
+.comments-sheet-handle{display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 18px!important;width:100%!important;height:18px!important;margin:0!important;padding:0!important;
+  background:transparent!important;opacity:1!important;touch-action:auto!important;cursor:default!important}
+.comments-sheet-handle::after{content:"";display:block;width:38px;height:4px;border-radius:99px;background:var(--muted);opacity:.45}
+.comments-sheet-head{display:flex!important;align-items:center!important;justify-content:center!important;
+  position:relative!important;flex:0 0 46px!important;min-height:46px!important;height:46px!important;
+  padding:0 54px!important;border-bottom:1px solid var(--line)!important}
+.comments-sheet-head h2{margin:0!important;font:700 15px 'DM Sans',sans-serif!important;letter-spacing:0!important;color:var(--ink)!important}
+.comments-sheet-actions{position:absolute!important;right:10px!important;top:0!important;height:45px!important;
+  display:flex!important;align-items:center!important;gap:5px!important}
+.comments-sheet-actions button{width:34px!important;height:34px!important;display:grid!important;place-items:center!important;
+  padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;
+  color:var(--ink)!important;font-size:23px!important;line-height:1!important}
+.comments-sheet-list{display:block!important;flex:1 1 0%!important;min-height:0!important;height:auto!important;
+  max-height:none!important;width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;
+  position:relative!important;pointer-events:auto!important;padding:12px 16px 16px!important;
+  scrollbar-width:thin!important;scroll-behavior:auto!important}
+.instagram-comment{display:grid!important;grid-template-columns:36px minmax(0,1fr) 27px!important;gap:10px!important;
+  align-items:start!important;padding:10px 0!important}
+.comments-sheet-empty{min-height:100%;display:flex;align-items:center;justify-content:center;
+  margin:0!important;padding:28px 20px!important;text-align:center;color:var(--muted);font-size:13px;line-height:1.55}
+.comments-sheet-skeleton{display:grid!important;gap:18px!important;padding:14px 0!important}
+.comments-sheet-skeleton i{height:42px!important;border-radius:14px!important}
+.instagram-reactions{display:flex!important;flex:0 0 48px!important;min-height:48px!important;height:48px!important;
+  align-items:center!important;justify-content:space-around!important;gap:4px!important;
+  padding:4px 12px!important;border-top:1px solid var(--line)!important}
+.instagram-reactions button{min-width:30px!important;min-height:34px!important;font-size:21px!important}
+.comments-sheet-error{flex:0 0 auto!important;margin:0!important;padding:5px 14px!important;font-size:11px!important}
+.comments-sheet-form.instagram-composer{
+  position:relative!important;display:grid!important;grid-template-columns:34px minmax(0,1fr) auto!important;
+  align-items:center!important;gap:9px!important;flex:0 0 auto!important;width:100%!important;
+  margin:0!important;padding:10px 12px calc(5px + env(safe-area-inset-bottom))!important;
+  border-top:1px solid var(--line)!important;background:var(--card)!important;
+}
+.comments-sheet-form.instagram-composer .composer-avatar{width:32px!important;height:32px!important;flex-basis:32px!important}
+.comments-sheet-form.instagram-composer .instagram-composer-input{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+  gap:4px!important;min-width:0!important;width:100%!important;padding:7px 11px!important;
+  border:1px solid var(--line)!important;border-radius:15px!important;background:var(--paper)!important;
+}
+.instagram-composer-input textarea{
+  display:block!important;width:100%!important;min-width:0!important;min-height:38px!important;max-height:92px!important;
+  resize:none!important;overflow-y:auto!important;border:0!important;outline:0!important;box-shadow:none!important;
+  padding:3px 0!important;margin:0!important;background:transparent!important;color:var(--ink)!important;
+  font:13px/1.4 'DM Sans',sans-serif!important;touch-action:pan-y!important;
+}
+.instagram-composer-input textarea::placeholder{color:var(--muted)!important;opacity:1}
+.instagram-composer-input .instagram-name-input{
+  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;
+  border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;
+  padding:5px 0 0!important;margin:0!important;background:transparent!important;color:var(--muted)!important;
+  font-size:10px!important;outline:0!important;box-shadow:none!important;
+}
+.comments-sheet-form.instagram-composer .instagram-send{
+  display:block!important;align-self:center!important;min-width:58px!important;max-width:76px!important;
+  border:0!important;border-radius:12px!important;background:var(--green)!important;color:#fff!important;
+  padding:10px 9px!important;font-size:11px!important;font-weight:750!important;white-space:normal!important;
+  line-height:1.2!important;opacity:1!important}
+.comments-sheet-form.instagram-composer .instagram-send:disabled{opacity:.42!important}
+.comments-sheet-form.instagram-composer .instagram-replying{
+  position:static!important;grid-column:1/-1!important;display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:8px!important;margin:0!important;padding:5px 8px!important;
+  border-radius:8px!important;background:var(--soft)!important;font-size:10px!important;color:var(--muted)!important}
+.instagram-replying button{border:0!important;background:none!important;color:var(--green)!important;font-size:10px!important}
+@keyframes ww-comments-enter{from{transform:translate3d(0,28px,0);opacity:.92}to{transform:translate3d(0,0,0);opacity:1}}
+@keyframes ww-comments-fade{from{opacity:0}to{opacity:1}}
+@media(min-width:701px){
+ .comments-sheet-backdrop{align-items:center!important;padding:20px!important}
+ .comments-sheet{height:min(78vh,740px)!important;max-height:calc(100vh - 40px)!important;border:1px solid var(--line)!important;border-radius:20px!important}
+ .comments-sheet.expanded{height:min(90vh,850px)!important;max-height:calc(100vh - 40px)!important}
+}
+@media(max-width:700px){
+ .comments-sheet{width:100%!important;height:78dvh!important;max-height:calc(100dvh - env(safe-area-inset-top) - 6px)!important}
+ .comments-sheet.expanded{height:94dvh!important;max-height:94dvh!important}
+ .comments-sheet-list{padding-left:14px!important;padding-right:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .comments-sheet-backdrop,.comments-sheet{animation:none!important}
+}
