@@ -1,0 +1,173 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import type { EventPage, Wish, PageStatus, WishStatus } from '@/lib/types';
+
+type Draft = { id?: string; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null };
+const emptyDraft: Draft = { occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null };
+const emojis: Record<string, string> = { 'День рождения': '🎂', 'Свадьба': '💍', 'Юбилей': '🌷', 'Другое событие': '✨' };
+
+export default function DashboardClient({ email, initialPages, initialWishes }: { email: string; initialPages: EventPage[]; initialWishes: Wish[] }) {
+  const [pages, setPages] = useState(initialPages);
+  const [wishes, setWishes] = useState(initialWishes);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<'all' | PageStatus>('all');
+  const [tab, setTab] = useState<'pages' | 'moderation'>('pages');
+  const [toast, setToast] = useState('');
+  const router = useRouter();
+  const supabase = createClient();
+  const pending = wishes.filter(w => w.status === 'pending');
+  const filtered = pages.filter(p => filter === 'all' || p.status === filter);
+  const counts = useMemo(() => ({
+    all: pages.length,
+    published: pages.filter(p => p.status === 'published').length,
+    draft: pages.filter(p => p.status === 'draft').length,
+    unpublished: pages.filter(p => p.status === 'unpublished').length
+  }), [pages]);
+
+  function flash(message: string) { setToast(message); window.setTimeout(() => setToast(''), 3000); }
+  function editPage(page?: EventPage) {
+    setDraft(page ? { id: page.id, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path } : emptyDraft);
+    setFile(null); setPreview(''); setEditing(true);
+  }
+  function coverUrl(path: string | null) { return path ? supabase.storage.from('covers').getPublicUrl(path).data.publicUrl : ''; }
+  function chooseFile(next: File | null) { setFile(next); setPreview(next ? URL.createObjectURL(next) : ''); }
+
+  async function optimizeCover(source: File): Promise<File> {
+    try {
+      const bitmap = await createImageBitmap(source);
+      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) { bitmap.close(); return source; }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+      return blob ? new File([blob], 'cover.webp', { type: 'image/webp' }) : source;
+    } catch { return source; }
+  }
+
+  async function save(publish: boolean) {
+    if (!draft.recipient_name.trim() || !draft.title.trim() || !draft.message.trim()) {
+      flash('Заполните имя получателя, заголовок и текст.'); return;
+    }
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      flash('Выберите JPG, PNG или WebP размером до 5 МБ.'); return;
+    }
+    setBusy(true);
+    let uploadedPath: string | null = null;
+    try {
+      let id = draft.id;
+      if (!id) {
+        const { data, error } = await supabase.from('pages').insert({
+          occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
+          title: draft.title.trim(), message: draft.message.trim(), status: 'draft'
+        }).select('id').single();
+        if (error) throw error;
+        id = data.id;
+      }
+      if (!id) throw new Error('Не удалось определить идентификатор страницы.');
+      let coverPath = draft.cover_path;
+      if (file) {
+        const form = new FormData();
+        form.append('file', await optimizeCover(file));
+        form.append('pageId', id);
+        const response = await fetch('/api/covers', { method: 'POST', body: form });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Не удалось загрузить обложку.');
+        coverPath = result.path;
+        uploadedPath = result.path;
+      }
+      const { error: updateError } = await supabase.from('pages').update({
+        occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
+        title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath
+      }).eq('id', id);
+      if (updateError) throw updateError;
+      if (draft.cover_path && draft.cover_path !== coverPath) await supabase.storage.from('covers').remove([draft.cover_path]);
+      uploadedPath = null;
+      if (publish) {
+        const previous = pages.find(p => p.id === id);
+        const slug = previous?.slug || crypto.randomUUID().replaceAll('-', '').slice(0, 14);
+        const { error } = await supabase.from('pages').update({ status: 'published', slug }).eq('id', id);
+        if (error) throw error;
+      }
+      const { data: updated, error: readError } = await supabase.from('pages').select('*').eq('id', id).single();
+      if (readError) throw readError;
+      setPages(prev => prev.some(p => p.id === id) ? prev.map(p => p.id === id ? updated : p) : [updated, ...prev]);
+      setEditing(false); setDraft(emptyDraft); setFile(null); setPreview('');
+      flash(publish ? 'Страница опубликована!' : 'Черновик сохранён.');
+    } catch (error) {
+      if (uploadedPath) await supabase.storage.from('covers').remove([uploadedPath]);
+      flash(error instanceof Error ? error.message : 'Не удалось сохранить страницу.');
+    } finally { setBusy(false); }
+  }
+
+  async function setStatus(page: EventPage, status: PageStatus) {
+    const patch: Partial<EventPage> = { status };
+    if (status === 'published' && !page.slug) patch.slug = crypto.randomUUID().replaceAll('-', '').slice(0, 14);
+    const { data, error } = await supabase.from('pages').update(patch).eq('id', page.id).select('*').single();
+    if (error) { flash(error.message); return; }
+    setPages(prev => prev.map(p => p.id === page.id ? data : p));
+    flash(status === 'published' ? 'Страница опубликована.' : 'Публикация снята.');
+  }
+
+  async function moderate(wish: Wish, status: WishStatus) {
+    const { error } = await supabase.from('wishes').update({ status }).eq('id', wish.id);
+    if (error) { flash(error.message); return; }
+    setWishes(prev => prev.map(w => w.id === wish.id ? { ...w, status } : w));
+    flash(status === 'approved' ? 'Пожелание одобрено.' : 'Пожелание отклонено.');
+  }
+
+  async function removePage(page: EventPage) {
+    if (!confirm('Удалить страницу и все связанные пожелания?')) return;
+    const { error } = await supabase.from('pages').delete().eq('id', page.id);
+    if (error) { flash(error.message); return; }
+    setPages(prev => prev.filter(p => p.id !== page.id));
+    setWishes(prev => prev.filter(w => w.page_id !== page.id));
+    flash('Страница удалена.');
+  }
+
+  async function signOut() { await supabase.auth.signOut(); router.replace('/login'); router.refresh(); }
+  function copyLink(page: EventPage) {
+    const url = location.origin + '/' + page.slug;
+    navigator.clipboard.writeText(url).then(() => flash('Ссылка скопирована.')).catch(() => flash(url));
+  }
+  const wishPage = (id: string) => pages.find(p => p.id === id);
+
+  return <main className="app-shell">
+    <header className="topbar"><a className="brand" href="/">поздрав<span>ляем</span><i>✳</i></a><div className="top-actions"><span className="user-email">{email}</span><button className="button ghost compact" onClick={signOut}>Выйти</button></div></header>
+    <section className="welcome"><div><p className="eyebrow">ВАШ ЛИЧНЫЙ КАБИНЕТ</p><h1>Праздники, которые<br />остаются в памяти.</h1><p className="muted intro">Создавайте страницы событий, приглашайте гостей по одной ссылке и собирайте пожелания в одном месте.</p></div><button className="button primary" onClick={() => editPage()}>＋ Создать страницу</button></section>
+    <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{pending.length}</strong><span>Ждут модерации</span></article></section>
+    <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'moderation' ? 'active' : ''} onClick={() => setTab('moderation')}>Модерация <span className={pending.length ? 'count-hot' : ''}>{pending.length}</span></button></nav>
+    {tab === 'pages' ? <>
+      <div className="toolbar"><h2>Мои события</h2><div className="filters">{(['all', 'published', 'draft', 'unpublished'] as const).map(f => <button key={f} className={filter === f ? 'selected' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Все' : f === 'published' ? 'Опубликованные' : f === 'draft' ? 'Черновики' : 'Снятые'}</button>)}</div></div>
+      <section className="event-grid">{filtered.length ? filtered.map(page => <article className="event-card" key={page.id}>
+        <div className="event-cover" style={page.cover_path ? { backgroundImage: "linear-gradient(180deg,#17251a12,#17251a55),url('" + coverUrl(page.cover_path) + "')" } : {}}><span className={'status ' + page.status}>{page.status === 'published' ? 'Опубликовано' : page.status === 'draft' ? 'Черновик' : 'Снято с публикации'}</span>{!page.cover_path && <span className="cover-emoji">{emojis[page.occasion] || '✨'}</span>}</div>
+        <div className="event-content"><p className="eyebrow">{page.occasion}</p><h3>{page.title}</h3><p className="muted">Для {page.recipient_name}</p><div className="card-meta"><span>{wishes.filter(w => w.page_id === page.id).length} пожеланий</span><span>{new Date(page.created_at).toLocaleDateString('ru-RU')}</span></div>
+          <div className="card-actions"><button className="button secondary compact" onClick={() => editPage(page)}>Редактировать</button>{page.status === 'published' ? <><button className="button ghost compact" onClick={() => copyLink(page)}>Копировать ссылку</button><button className="button ghost compact" onClick={() => setStatus(page, 'unpublished')}>Снять</button></> : <button className="button primary compact" onClick={() => setStatus(page, 'published')}>Опубликовать</button>}{page.status !== 'published' && <button className="text-button danger" onClick={() => removePage(page)}>Удалить</button>}</div>
+          {page.status === 'published' && <a className="public-link" href={'/' + page.slug} target="_blank" rel="noreferrer">Открыть публичную страницу ↗</a>}
+        </div></article>) : <div className="empty-state"><span>✳</span><h3>Здесь пока пусто</h3><p>Создайте первую страницу праздника — это займёт всего пару минут.</p><button className="button primary" onClick={() => editPage()}>Создать страницу</button></div>}</section>
+    </> : <section className="moderation-list"><div className="toolbar"><h2>Пожелания гостей</h2><span className="muted">Одобряйте сообщения, которые увидит получатель.</span></div>
+      {pending.length ? pending.map(w => <article className="wish-row" key={w.id}><div className="wish-avatar">{w.author_name.slice(0, 1).toUpperCase()}</div><div className="wish-body"><div className="wish-heading"><strong>{w.author_name}</strong><span>{new Date(w.created_at).toLocaleString('ru-RU')}</span></div><p>{w.content}</p><small>Страница: {wishPage(w.page_id)?.title ?? 'Событие'}</small><div className="wish-actions"><button className="button primary compact" onClick={() => moderate(w, 'approved')}>Одобрить</button><button className="button ghost compact" onClick={() => moderate(w, 'rejected')}>Отклонить</button></div></div></article>) : <div className="empty-state"><span>♡</span><h3>Новых пожеланий нет</h3><p>Когда гости отправят сообщения, они появятся здесь.</p></div>}
+    </section>}
+    <footer className="footer">«Поздравляем!» · Учебный проект · Данные сохраняются на сервере Supabase.</footer>
+    {editing && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(false); }}><section className="editor-modal">
+      <div className="modal-head"><div><p className="eyebrow">РЕДАКТОР СОБЫТИЯ</p><h2>{draft.id ? 'Редактировать страницу' : 'Новая страница'}</h2></div><button className="close-button" onClick={() => setEditing(false)}>×</button></div>
+      <div className="editor-grid"><label>Повод<select value={draft.occasion} onChange={e => setDraft({ ...draft, occasion: e.target.value })}><option>День рождения</option><option>Свадьба</option><option>Юбилей</option><option>Другое событие</option></select></label>
+        <label>Имя получателя<input maxLength={60} value={draft.recipient_name} onChange={e => setDraft({ ...draft, recipient_name: e.target.value })} placeholder="Например, Анна" /></label>
+        <label className="full">Заголовок страницы<input maxLength={100} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="С днём рождения, Аня!" /></label>
+        <label className="full">Текст поздравления<textarea maxLength={3000} rows={5} value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} placeholder="Напишите несколько тёплых слов…" /></label>
+        <div className="full"><label className="upload-label">Обложка <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => chooseFile(e.target.files?.[0] ?? null)} /></label>{(preview || draft.cover_path) && <div className="preview-wrap"><img src={preview || coverUrl(draft.cover_path)} alt="Предпросмотр обложки" /><button type="button" className="text-button" onClick={() => { setFile(null); setPreview(''); setDraft({ ...draft, cover_path: null }); }}>Убрать обложку</button></div>}</div>
+      </div>
+      <div className="modal-footer"><button className="button ghost" onClick={() => setEditing(false)}>Отмена</button><button className="button secondary" disabled={busy} onClick={() => save(false)}>{busy ? 'Сохранение…' : 'Сохранить черновик'}</button><button className="button primary" disabled={busy} onClick={() => save(true)}>{busy ? 'Сохранение…' : 'Опубликовать'}</button></div>
+    </section></div>}
+    {toast && <div className="toast" role="status">{toast}</div>}
+  </main>;
+}

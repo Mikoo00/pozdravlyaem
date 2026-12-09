@@ -1,0 +1,7 @@
+'use client';
+import { useState, type FormEvent } from 'react';
+export default function GuestWishForm({slug}:{slug:string}){
+  const [name,setName]=useState('');const [content,setContent]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage('');try{const response=await fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,authorName:name,content})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить пожелание.');setName('');setContent('');setMessage('Спасибо! Пожелание отправлено организатору на модерацию.');}catch(error){setMessage(error instanceof Error?error.message:'Ошибка отправки.');}finally{setBusy(false);}}
+  return <form className="guest-form" onSubmit={submit}><label>Ваше имя<input required minLength={2} maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="Как к вам обращаться?"/></label><label>Пожелание<textarea required minLength={2} maxLength={1000} rows={5} value={content} onChange={e=>setContent(e.target.value)} placeholder="Напишите несколько искренних слов…"/></label><div className="form-bottom"><span>До 1000 символов</span><button className="button primary" disabled={busy}>{busy?'Отправка…':'Отправить пожелание →'}</button></div>{message&&<p className="form-message" role="status">{message}</p>}</form>;
+}
