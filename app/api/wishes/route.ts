@@ -3,6 +3,17 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 const schema = z.object({ slug:z.string().min(8).max(64), authorName:z.string().trim().min(2).max(60), content:z.string().trim().min(2).max(1000) });
 const attempts = new Map<string, number[]>();
+
+export async function GET(request:Request){
+  const slug=new URL(request.url).searchParams.get('slug')||'';
+  if(slug.length<8||slug.length>64)return NextResponse.json({error:'Некорректная публикация.'},{status:400});
+  const supabase=await createClient();
+  const {data:page,error:pageError}=await supabase.from('pages').select('id').eq('slug',slug).eq('status','published').maybeSingle();
+  if(pageError||!page)return NextResponse.json({error:'Публикация не найдена.'},{status:404});
+  const {data:comments,error}=await supabase.from('wishes').select('id,author_name,content,created_at').eq('page_id',page.id).eq('status','approved').order('created_at',{ascending:true}).limit(100);
+  if(error)return NextResponse.json({error:'Не удалось загрузить комментарии.'},{status:500});
+  return NextResponse.json({comments:comments??[]});
+}
 export async function POST(request:Request){
   let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:'Некорректный формат запроса.'},{status:400});}
   const parsed=schema.safeParse(body);if(!parsed.success)return NextResponse.json({error:'Проверьте имя и текст комментария.'},{status:400});
