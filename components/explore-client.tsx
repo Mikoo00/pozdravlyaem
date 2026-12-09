@@ -7,7 +7,7 @@ type Item = {
   coverUrl:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
-export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean}) {
+export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
   const [sort,setSort]=useState<'new'|'popular'>('new');
@@ -71,7 +71,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     </aside>
 
     <main className="social-main">
-      <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link><Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar">◉</Link></header>
+      <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link><Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
 
       <section className="social-stories" aria-label="Авторы публичных поздравлений">
         <div className="social-section-label"><strong>Авторы сообщества</strong><span>Открывайте их страницы</span></div>
