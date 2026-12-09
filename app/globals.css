@@ -386,3 +386,31 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 @media(prefers-reduced-motion:reduce){
  .comments-sheet-backdrop,.comments-sheet{animation:none!important}
 }
+
+
+/* Comments overlay is portaled to body: keep it above every page/navigation layer */
+.comments-sheet-backdrop{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  min-height:100dvh!important;z-index:2147483000!important;display:flex!important;
+  align-items:flex-end!important;justify-content:center!important;overflow:hidden!important;
+  padding:0!important;margin:0!important;isolation:isolate!important;
+}
+.comments-sheet{
+  position:relative!important;flex:0 1 auto!important;align-self:flex-end!important;
+  width:min(640px,100vw)!important;height:min(78dvh,740px)!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 4px)!important;
+  margin:0!important;transform:translateZ(0);contain:layout paint;
+}
+.comments-sheet.expanded{height:94dvh!important;max-height:94dvh!important}
+.comments-sheet-actions button svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.comments-sheet-actions button{font-size:0!important}
+.comments-sheet-empty{flex:1 1 auto!important;min-height:180px!important}
+@media(min-width:701px){
+ .comments-sheet-backdrop{align-items:center!important;padding:20px!important}
+ .comments-sheet{align-self:center!important;height:min(78vh,740px)!important;max-height:calc(100vh - 40px)!important}
+}
+@media(max-width:700px){
+ .comments-sheet-backdrop{height:100dvh!important}
+ .comments-sheet{width:100vw!important;height:78dvh!important;max-height:calc(100dvh - env(safe-area-inset-top) - 4px)!important}
+ .comments-sheet.expanded{height:94dvh!important;max-height:94dvh!important}
+}
