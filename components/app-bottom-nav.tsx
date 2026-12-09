@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
 
 function Icon({name}:{name:'home'|'search'|'plus'|'profile'}) {
   const common={width:25,height:25,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round' as const,strokeLinejoin:'round' as const,'aria-hidden':true as const};
@@ -11,8 +13,16 @@ function Icon({name}:{name:'home'|'search'|'plus'|'profile'}) {
 }
 export default function AppBottomNav({isAuthenticated=false}:{isAuthenticated?:boolean}) {
  const pathname=usePathname();
- const profileHref=isAuthenticated?'/profile':'/login';
- const createHref=isAuthenticated?'/dashboard':'/login';
+ const [signedIn,setSignedIn]=useState(isAuthenticated);
+ useEffect(()=>{
+   const supabase=createClient();
+   let mounted=true;
+   supabase.auth.getUser().then(({data})=>{if(mounted)setSignedIn(Boolean(data.user));});
+   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setSignedIn(Boolean(session?.user)));
+   return ()=>{mounted=false;subscription.unsubscribe();};
+ },[]);
+ const profileHref=signedIn?'/profile':'/login';
+ const createHref=signedIn?'/dashboard':'/login';
  const active=(href:string)=>href==='/explore'?(pathname==='/explore'||pathname==='/'):href==='/profile'?pathname==='/profile':false;
  return <nav className="app-bottom-nav" aria-label="Основная навигация">
   <Link href="/explore" aria-label="Главная, лента" aria-current={active('/explore')?'page':undefined} className={active('/explore')?'active':''}><Icon name="home"/></Link>
