@@ -123,3 +123,20 @@
  .social-toast{bottom:75px}
 }
 @media(prefers-reduced-motion:no-preference){.social-post{transition:transform .18s ease,box-shadow .18s ease}.social-post:hover{box-shadow:0 12px 32px #20251e12}}
+
+
+/* Installable WWishes app */
+html{min-height:100%;background:#171a17}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.pwa-install-banner{position:fixed;z-index:60;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100vw - 24px));display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #59665a;border-radius:16px;background:#20251f;color:#f5f1e8;box-shadow:0 16px 48px #0006}
+.pwa-install-mark{width:37px;height:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:11px;background:#35463a;color:#d4b77c;font-size:23px}
+.pwa-install-copy{display:grid;gap:3px;min-width:0;flex:1}.pwa-install-copy strong{font-size:12px}.pwa-install-copy small{font-size:10px;color:#b8beb5}
+.pwa-install-action{border:0;border-radius:10px;background:#a8c1ad;color:#172019;font-size:11px;font-weight:700;padding:10px 12px;white-space:nowrap}
+.pwa-install-close,.pwa-help-close{border:0;background:transparent;color:#c3c8c0;font-size:22px;line-height:1;padding:2px 4px}
+.pwa-help-backdrop{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:#0009}
+.pwa-help-card{position:relative;width:min(420px,100%);padding:26px;border:1px solid #59665a;border-radius:18px;background:#20251f;color:#f5f1e8;box-shadow:0 20px 70px #0008}
+.pwa-help-card h2{font:700 25px/1.15 'Playfair Display',Georgia,serif;margin:0 30px 18px 0}
+.pwa-help-card ol{padding-left:22px;line-height:1.8;font-size:13px;color:#d1d5ce}.pwa-help-card p{font-size:12px;line-height:1.7;color:#b8beb5}
+.pwa-help-close{position:absolute;right:15px;top:13px}
+@media(min-width:900px){.pwa-install-banner{bottom:22px}}
+@media(prefers-reduced-motion:no-preference){.pwa-install-banner{animation:pwa-in .28s ease-out}@keyframes pwa-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}}
