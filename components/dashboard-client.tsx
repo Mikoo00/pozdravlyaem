@@ -19,11 +19,11 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<'all' | PageStatus>('all');
-  const [tab, setTab] = useState<'pages' | 'moderation'>('pages');
+  const [tab, setTab] = useState<'pages' | 'comments'>('pages');
   const [toast, setToast] = useState('');
   const router = useRouter();
   const supabase = createClient();
-  const pending = wishes.filter(w => w.status === 'pending');
+  const commentCount = wishes.length;
   const filtered = pages.filter(p => filter === 'all' || p.status === filter);
   const counts = useMemo(() => ({
     all: pages.length,
@@ -137,11 +137,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     flash(status === 'published' ? 'Страница опубликована.' : 'Публикация снята.');
   }
 
-  async function moderate(wish: Wish, status: WishStatus) {
-    const { error } = await supabase.from('wishes').update({ status }).eq('id', wish.id);
+  async function deleteComment(wish: Wish) {
+    if (!confirm('Удалить этот публичный комментарий?')) return;
+    const { error } = await supabase.from('wishes').delete().eq('id', wish.id);
     if (error) { flash(error.message); return; }
-    setWishes(prev => prev.map(w => w.id === wish.id ? { ...w, status } : w));
-    flash(status === 'approved' ? 'Пожелание одобрено.' : 'Пожелание отклонено.');
+    setWishes(prev => prev.filter(w => w.id !== wish.id));
+    flash('Комментарий удалён.');
   }
 
   async function removePage(page: EventPage) {
@@ -163,8 +164,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   return <main className="app-shell">
     <header className="topbar"><a className="brand" href="/">поздрав<span>ляем</span><i>✳</i></a><div className="top-actions"><span className="user-email">{email}</span><button className="button ghost compact" onClick={signOut}>Выйти</button></div></header>
     <section className="welcome"><div><p className="eyebrow">ВАШ ЛИЧНЫЙ КАБИНЕТ</p><h1>Праздники, которые<br />остаются в памяти.</h1><p className="muted intro">Создавайте страницы событий, приглашайте гостей по одной ссылке и собирайте пожелания в одном месте.</p></div><button className="button primary" onClick={() => editPage()}>＋ Создать страницу</button></section>
-    <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{pending.length}</strong><span>Ждут модерации</span></article></section>
-    <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'moderation' ? 'active' : ''} onClick={() => setTab('moderation')}>Модерация <span className={pending.length ? 'count-hot' : ''}>{pending.length}</span></button></nav>
+    <section className="stats"><article><strong>{counts.all}</strong><span>Всего страниц</span></article><article><strong>{counts.published}</strong><span>Опубликовано</span></article><article><strong>{commentCount}</strong><span>Всего комментариев</span></article></section>
+    <nav className="main-tabs"><button className={tab === 'pages' ? 'active' : ''} onClick={() => setTab('pages')}>Мои страницы <span>{pages.length}</span></button><button className={tab === 'comments' ? 'active' : ''} onClick={() => setTab('comments')}>Комментарии <span>{commentCount}</span></button></nav>
     {tab === 'pages' ? <>
       <div className="toolbar"><h2>Мои события</h2><div className="filters">{(['all', 'published', 'draft', 'unpublished'] as const).map(f => <button key={f} className={filter === f ? 'selected' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Все' : f === 'published' ? 'Опубликованные' : f === 'draft' ? 'Черновики' : 'Снятые'}</button>)}</div></div>
       <section className="event-grid">{filtered.length ? filtered.map(page => <article className="event-card" key={page.id}>
@@ -173,8 +174,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
           <div className="card-actions"><button className="button secondary compact" onClick={() => editPage(page)}>Редактировать</button>{page.status === 'published' ? <><button className="button ghost compact" onClick={() => copyLink(page)}>Копировать ссылку</button><button className="button ghost compact" onClick={() => setStatus(page, 'unpublished')}>Снять</button></> : <button className="button primary compact" onClick={() => setStatus(page, 'published')}>Опубликовать</button>}{page.status !== 'published' && <button className="text-button danger" onClick={() => removePage(page)}>Удалить</button>}</div>
           {page.status === 'published' && <a className="public-link" href={'/' + page.slug} target="_blank" rel="noreferrer">Открыть публичную страницу ↗</a>}
         </div></article>) : <div className="empty-state"><span>✳</span><h3>Здесь пока пусто</h3><p>Создайте первую страницу праздника — это займёт всего пару минут.</p><button className="button primary" onClick={() => editPage()}>Создать страницу</button></div>}</section>
-    </> : <section className="moderation-list"><div className="toolbar"><h2>Пожелания гостей</h2><span className="muted">Одобряйте сообщения, которые увидит получатель.</span></div>
-      {pending.length ? pending.map(w => <article className="wish-row" key={w.id}><div className="wish-avatar">{w.author_name.slice(0, 1).toUpperCase()}</div><div className="wish-body"><div className="wish-heading"><strong>{w.author_name}</strong><span>{new Date(w.created_at).toLocaleString('ru-RU')}</span></div><p>{w.content}</p><small>Страница: {wishPage(w.page_id)?.title ?? 'Событие'}</small><div className="wish-actions"><button className="button primary compact" onClick={() => moderate(w, 'approved')}>Одобрить</button><button className="button ghost compact" onClick={() => moderate(w, 'rejected')}>Отклонить</button></div></div></article>) : <div className="empty-state"><span>♡</span><h3>Новых пожеланий нет</h3><p>Когда гости отправят сообщения, они появятся здесь.</p></div>}
+    </> : <section className="moderation-list"><div className="toolbar"><h2>Комментарии гостей</h2><span className="muted">Все сообщения публикуются сразу. При необходимости удаляйте спам.</span></div>
+      {wishes.length ? wishes.map(w => <article className="wish-row" key={w.id}><div className="wish-avatar">{w.author_name.slice(0, 1).toUpperCase()}</div><div className="wish-body"><div className="wish-heading"><strong>{w.author_name}</strong><span>{new Date(w.created_at).toLocaleString('ru-RU')}</span></div><p>{w.content}</p><small>Страница: {wishPage(w.page_id)?.title ?? 'Событие'} · {w.status === 'approved' ? 'Опубликован' : w.status === 'rejected' ? 'Скрыт' : 'Ожидает'}</small><div className="wish-actions"><button className="button ghost compact" onClick={() => deleteComment(w)}>Удалить комментарий</button></div></div></article>) : <div className="empty-state"><span>♡</span><h3>Комментариев пока нет</h3><p>Когда гости напишут что-нибудь хорошее, комментарии появятся здесь.</p></div>}
     </section>}
     <footer className="footer">«Поздравляем!» · Учебный проект · Данные сохраняются на сервере Supabase.</footer>
     {editing && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(false); }}><section className="editor-modal">
