@@ -16,12 +16,54 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [error,setError]=useState('');
   const [saved,setSaved]=useState<string[]>([]);
   const [shareMessage,setShareMessage]=useState('');
+  const [searchOpen,setSearchOpen]=useState(false);
+  const [likedById,setLikedById]=useState<Record<string,boolean>>({});
+  const [likesById,setLikesById]=useState<Record<string,number>>({});
+  const [commentsPost,setCommentsPost]=useState<Item|null>(null);
+  const [comments,setComments]=useState<{id:string;author_name:string;content:string;created_at:string}[]>([]);
+  const [commentName,setCommentName]=useState('');
+  const [commentText,setCommentText]=useState('');
+  const [commentsLoading,setCommentsLoading]=useState(false);
+  const [commentSending,setCommentSending]=useState(false);
+  const [commentError,setCommentError]=useState('');
   const sentinel=useRef<HTMLDivElement|null>(null);
   const searchRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
     try { setSaved(JSON.parse(localStorage.getItem('wwishes_saved_posts')||'[]') as string[]); } catch { setSaved([]); }
   },[]);
+
+  useEffect(()=>{
+    const openSearch=()=>{setSearchOpen(true);window.setTimeout(()=>searchRef.current?.focus(),80);};
+    window.addEventListener('wwishes:open-search',openSearch);
+    if(new URLSearchParams(window.location.search).get('search')==='1')openSearch();
+    return()=>window.removeEventListener('wwishes:open-search',openSearch);
+  },[]);
+
+  useEffect(()=>{
+    let active=true;
+    Promise.all(items.map(async item=>{
+      try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'state'})});const d=await r.json();if(active&&r.ok){setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}}catch{}
+    }));
+    return()=>{active=false;};
+  },[items]);
+
+  async function toggleLike(item:Item){
+    try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'like'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось изменить отметку.');setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}catch(e){setError(e instanceof Error?e.message:'Не удалось поставить лайк.');}
+  }
+
+  async function openComments(item:Item){
+    setCommentsPost(item);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
+    try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
+  }
+
+  async function sendComment(){
+    if(!commentsPost||commentSending)return;
+    setCommentSending(true);setCommentError('');
+    try{const r=await fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:commentsPost.slug,authorName:commentName.trim()||'Гость',content:commentText})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось отправить комментарий.');setComments(v=>[...v,d.comment].filter(Boolean));setCommentText('');}
+    catch(e){setCommentError(e instanceof Error?e.message:'Не удалось отправить комментарий.');}
+    finally{setCommentSending(false);}
+  }
 
   const loadMore=useCallback(async()=>{
     if(loading||!hasMore)return;
@@ -64,7 +106,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     <aside className="social-sidebar" aria-label="Основная навигация">
       <Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>
       <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
-      <button className="social-nav-item" onClick={()=>searchRef.current?.focus()}><span>⌕</span>Поиск</button>
+      <button className="social-nav-item" onClick={()=>{setSearchOpen(v=>!v);window.setTimeout(()=>searchRef.current?.focus(),80);}}><span>⌕</span>Поиск</button>
       <Link className="social-nav-item" href="/dashboard"><span>＋</span>Создать</Link>
       <Link className="social-nav-item" href={isAuthenticated?'/profile':'/login'}><span>◉</span>Профиль</Link>
       <div className="social-sidebar-note">Тёплые слова объединяют.</div>
@@ -88,7 +130,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           <div><p className="eyebrow">СООБЩЕСТВО WWISHES</p><h1>Лента</h1></div>
           <Link className="button primary compact" href={isAuthenticated?'/dashboard':'/login'}>＋ Создать</Link>
         </div>
-        <label id="feed-search" className="social-search"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов"/></label>
+        {searchOpen&&<div id="feed-search" className="social-search social-search-expanded"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов" aria-label="Поиск публикаций и авторов"/><button type="button" onClick={()=>{setSearchOpen(false);setQuery('');}} aria-label="Закрыть поиск">×</button></div>}
         <div className="social-feed-filters"><button className={sort==='new'?'selected':''} onClick={()=>setSort('new')}>Для вас · новые</button><button className={sort==='popular'?'selected':''} onClick={()=>setSort('popular')}>Популярные</button><span>{items.length}{hasMore?'+':''} публикаций</span></div>
 
         {filtered.length ? <div className="social-post-list">{filtered.map(post=><article className="social-post" key={post.id}>
@@ -104,8 +146,10 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           </Link>
           <div className="social-post-actions">
             <div className="social-post-action-group">
-              <span className="post-action-like" aria-label={post.likes+' отметок нравится'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg><b>{post.likes}</b></span>
-              <Link href={'/'+post.slug+'#comments'} title="Открыть комментарии" aria-label="Комментарии"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg></Link>
+              <button type="button" className={'post-action-like'+(likedById[post.id]?' is-liked':'')} onClick={()=>void toggleLike(post)} aria-label={likedById[post.id]?'Убрать отметку нравится':'Поставить отметку нравится'} aria-pressed={Boolean(likedById[post.id])}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg><b>{likesById[post.id]??post.likes}</b>
+              </button>
+              <button type="button" onClick={()=>void openComments(post)} title="Открыть комментарии" aria-label="Комментарии"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg></button>
               <button onClick={()=>void sharePost(post)} title="Поделиться" aria-label="Поделиться"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             <button className={saved.includes(post.id)?'saved':''} onClick={()=>toggleSaved(post.id)} title={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'} aria-label={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.8a1 1 0 0 1 1-1Z"/></svg></button>
@@ -121,6 +165,22 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
       </section>
       {shareMessage&&<div className="social-toast" role="status">{shareMessage}</div>}
     </main>
+
+    {commentsPost&&<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
+      <section className="comments-sheet" role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
+        <div className="comments-sheet-handle"/><header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></header>
+        <p className="comments-sheet-subtitle">{commentsPost.title}</p>
+        <div className="comments-sheet-list" aria-live="polite">
+          {commentsLoading?<p className="comments-sheet-empty">Загружаю комментарии…</p>:comments.length?comments.map(comment=><article className="comments-sheet-item" key={comment.id}><span className="comments-sheet-avatar">{(comment.author_name||'Г').slice(0,1).toUpperCase()}</span><div><strong>{comment.author_name}</strong><p>{comment.content}</p><time>{new Date(comment.created_at).toLocaleDateString('ru-RU')}</time></div></article>):<p className="comments-sheet-empty">Пока нет комментариев. Будь первым, кто оставит добрые слова.</p>}
+        </div>
+        <form className="comments-sheet-form" onSubmit={e=>{e.preventDefault();void sendComment();}}>
+          <input value={commentName} onChange={e=>setCommentName(e.target.value)} placeholder="Ваше имя (необязательно)" maxLength={60} aria-label="Ваше имя"/>
+          <div><input value={commentText} onChange={e=>setCommentText(e.target.value)} placeholder="Добавьте комментарий…" maxLength={1000} aria-label="Текст комментария" required/><button type="submit" disabled={commentSending||commentText.trim().length<2}>{commentSending?'…':'Отправить'}</button></div>
+          {commentError&&<p role="alert">{commentError}</p>}
+        </form>
+      </section>
+    </div>}
+
 
     <aside className="social-rightbar">
       <div className="social-profile-shortcut"><span className="social-profile-icon">✳</span><div><strong>WWishes</strong><small>Праздники, которыми хочется делиться</small></div></div>
