@@ -11,3 +11,4 @@ export type Wish = {
   id: string; page_id: string; author_name: string; content: string;
   status: WishStatus; created_at: string;
 };
+\nexport type Profile = { user_id: string; display_name: string; bio: string; avatar_path: string | null; updated_at: string };\n
