@@ -672,3 +672,5 @@ body{font-size:16px;line-height:1.55}
 .messages-placeholder p{max-width:330px;color:var(--muted);font-size:13px;line-height:1.6}
 .messages-error{margin:12px 0;padding:10px 13px;border-radius:10px;background:#d94a4312;color:#b43e37;font-size:12px}
 @media(max-width:700px){.messages-shell{padding:14px 10px 90px}.messages-layout{grid-template-columns:1fr;height:calc(100dvh - 180px);min-height:420px}.messages-threads{border-right:0}.messages-layout:has(.messages-chat-head) .messages-threads{display:none}.messages-chat-head .messages-back{display:block}.messages-header nav{gap:12px}.messages-thread time{display:none}.message-bubble{max-width:88%}}
+
+.tagged-recipient{display:inline-flex;align-items:center;margin-top:8px;padding:7px 12px;border:1px solid #ffffff55;border-radius:20px;background:#ffffff20;color:inherit;font-size:12px;font-weight:700;text-decoration:none;backdrop-filter:blur(8px)}
