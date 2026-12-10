@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-const schema=z.object({action:z.enum(['like','save','repost','privacy']),pageId:z.string().uuid().optional(),enabled:z.boolean().optional()});
+const schema=z.object({action:z.enum(['like','save','repost','privacy']),pageId:z.string().uuid().optional(),enabled:z.boolean().optional(),active:z.boolean().optional()});
 export async function GET(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Войдите в аккаунт.'},{status:401});
  const url=new URL(request.url),target=url.searchParams.get('userId')||user.id,type=url.searchParams.get('type')||'like';
@@ -18,6 +18,8 @@ export async function POST(request:Request){
  if(parsed.data.action==='privacy'){if(typeof parsed.data.enabled!=='boolean')return NextResponse.json({error:'Укажите видимость избранного.'},{status:400});const {error}=await supabase.from('profiles').update({saved_public:parsed.data.enabled}).eq('user_id',user.id);if(error)return NextResponse.json({error:'Не удалось сохранить настройку.'},{status:500});return NextResponse.json({savedPublic:parsed.data.enabled});}
  if(!parsed.data.pageId)return NextResponse.json({error:'Не указана публикация.'},{status:400});
  const {data:existing}=await supabase.from('page_user_activity').select('id').eq('user_id',user.id).eq('page_id',parsed.data.pageId).eq('activity_type',parsed.data.action).maybeSingle();
- if(existing){const {error}=await supabase.from('page_user_activity').delete().eq('id',existing.id);if(error)return NextResponse.json({error:'Не удалось обновить список.'},{status:500});return NextResponse.json({active:false});}
- const {error}=await supabase.from('page_user_activity').insert({user_id:user.id,page_id:parsed.data.pageId,activity_type:parsed.data.action});if(error)return NextResponse.json({error:'Не удалось добавить публикацию.'},{status:500});return NextResponse.json({active:true});
+ const shouldBeActive=parsed.data.active??!existing;
+ if(existing&&!shouldBeActive){const {error}=await supabase.from('page_user_activity').delete().eq('id',existing.id);if(error)return NextResponse.json({error:'Не удалось обновить список.'},{status:500});return NextResponse.json({active:false});}
+ if(!existing&&shouldBeActive){const {error}=await supabase.from('page_user_activity').insert({user_id:user.id,page_id:parsed.data.pageId,activity_type:parsed.data.action});if(error)return NextResponse.json({error:'Не удалось добавить публикацию.'},{status:500});}
+ return NextResponse.json({active:shouldBeActive});
 }
