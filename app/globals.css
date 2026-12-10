@@ -780,3 +780,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .profile-edit-card .profile-avatar-area{gap:10px}
  .profile-edit-card .profile-avatar{width:112px;height:112px}
 }
+
+/* Profile tabs inspired by familiar social profile patterns, using WWishes colors. */
+.profile-activity{margin:28px 0 90px;border-top:1px solid var(--line)}
+.profile-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.profile-activity-tabs button{min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:19px}
+.profile-activity-tabs button span{font-size:12px}
+.profile-activity-tabs button.active{border-bottom-color:var(--green);color:var(--green)}
+.profile-activity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:12px}
+.profile-activity-card{min-width:0;display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+.profile-activity-cover{aspect-ratio:1.15;display:grid;place-items:center;border-radius:8px;background:var(--soft);color:var(--green);font:700 25px 'Playfair Display'}
+.profile-activity-card strong{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.profile-activity-card small{color:var(--muted);font-size:10px}
+.profile-activity-empty{display:grid;justify-items:center;gap:8px;padding:48px 18px;text-align:center;color:var(--muted)}
+.profile-activity-empty h3{margin:0;color:var(--ink);font-size:18px}
+.profile-activity-empty p{max-width:390px;margin:0;font-size:13px}
+.profile-privacy-setting{margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:15px;background:var(--card)}
+.profile-privacy-setting h2{margin:0 0 12px}
+.profile-privacy-setting label{display:flex;align-items:center;gap:10px;font-size:14px}
+@media(max-width:520px){.profile-activity-tabs button{flex-direction:column;gap:3px;min-height:62px;font-size:18px}.profile-activity-tabs button span{font-size:10px}.profile-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
