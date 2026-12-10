@@ -8,13 +8,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data: { user } }, { data: profile }, { data: pages }, { count: followers }, { count: following }, { data: followRow }] = await Promise.all([
-    supabase.auth.getUser(),
+  const { data: { user } } = await supabase.auth.getUser();
+  const [{ data: profile }, { data: pages }, { count: followers }, { count: following }, { data: followRow }] = await Promise.all([
     supabase.from('profiles').select('user_id,display_name,bio,avatar_path').eq('user_id', id).maybeSingle(),
     supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,created_at,view_count,like_count').eq('owner_id', id).eq('status', 'published').order('created_at', { ascending: false }),
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', id),
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', id),
-    supabase.auth.getUser().then(({data:{user}}) => user ? supabase.from('follows').select('following_id').eq('follower_id', user.id).eq('following_id', id).maybeSingle() : Promise.resolve({data:null}))
+    user ? supabase.from('follows').select('following_id').eq('follower_id', user.id).eq('following_id', id).maybeSingle() : Promise.resolve({data:null})
   ]);
   if (!profile) notFound();
   const avatar = profile.avatar_path ? supabase.storage.from('avatars').getPublicUrl(profile.avatar_path).data.publicUrl : null;
