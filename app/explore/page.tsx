@@ -27,7 +27,8 @@ export default async function ExplorePage() {
       ? supabase.from('profiles').select('user_id,display_name,bio,avatar_path').in('user_id',ownerIds)
       : Promise.resolve({ data: [] })
   ]);
-  const followerCounts = new Map((followerCountsResult.data ?? []).map(row => [row.user_id, Number(row.follower_count) || 0]));
+  const followerCountRows = (followerCountsResult.data ?? []) as Array<{ user_id: string; follower_count: number | string }>;
+  const followerCounts = new Map<string, number>(followerCountRows.map((row) => [row.user_id, Number(row.follower_count) || 0]));
   const recommendedMembers = (members ?? []).map(member => ({
     id: member.user_id,
     name: member.display_name || 'Автор WWishes',
