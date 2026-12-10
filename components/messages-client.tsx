@@ -51,9 +51,10 @@ export default function MessagesClient() {
       if(incoming.length){
         messageCursors.current.set(id,incoming[incoming.length-1].created_at);
         setMessages(current=>{
-          const byId=new Map(current.map(message=>[message.id,message]));
-          for(const message of incoming)byId.set(message.id,message);
-          return [...byId.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-300);
+          const knownIds=new Set(current.map(message=>message.id));
+          const additions=incoming.filter(message=>!knownIds.has(message.id));
+          if(!additions.length)return current;
+          return [...current,...additions].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-300);
         });
       }
     }catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить сообщения.');}
