@@ -9,7 +9,7 @@ export async function GET(request:Request){
  const {data:profile}=await supabase.from('profiles').select('saved_public').eq('user_id',target).maybeSingle();if(!profile)return NextResponse.json({error:'Профиль не найден.'},{status:404});
  if(type==='save'&&target!==user.id&&!profile.saved_public)return NextResponse.json({items:[],private:true});
  const {data,error}=await supabase.from('page_user_activity').select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id,status)').eq('user_id',target).eq('activity_type',type).eq('pages.status','published').order('created_at',{ascending:false}).limit(100);
- if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:data||[],private:false});
+ if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:data||[],private:false,savedPublic:Boolean(profile.saved_public)});
 }
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Войдите в аккаунт.'},{status:401});
