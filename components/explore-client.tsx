@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import FollowButton from '@/components/follow-button';
+import NotificationsBell from '@/components/notifications-bell';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
@@ -140,7 +141,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     </aside>
 
     <main className="social-main">
-      <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link><Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
+      <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>{isAuthenticated&&<NotificationsBell />}<Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
 
       <section className="social-stories" aria-label="Рекомендованные аккаунты сообщества">
         <div className="social-section-label"><strong>Авторы сообщества</strong><span>Рекомендуем новых участников</span></div>
