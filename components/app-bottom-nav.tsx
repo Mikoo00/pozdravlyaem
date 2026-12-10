@@ -28,10 +28,10 @@ export default function AppBottomNav({isAuthenticated=false}:{isAuthenticated?:b
  const messagesHref=signedIn?'/messages':'/login';
  const active=(href:string)=>href==='/explore'?(pathname==='/explore'||pathname==='/'):href==='/profile'?pathname==='/profile':false;
  return <nav className="app-bottom-nav" aria-label="Основная навигация">
-  <Link href="/explore" aria-label="Главная, лента" aria-current={active('/explore')?'page':undefined} className={active('/explore')?'active':''}><Icon name="home"/></Link>
-  <Link href="/explore?search=1" aria-label="Поиск" onClick={event=>{event.preventDefault();if(pathname==="/explore")window.dispatchEvent(new Event("wwishes:open-search"));else router.push("/explore?search=1");}}><Icon name="search"/></Link>
-  <Link href={createHref} aria-label="Создать публикацию"><Icon name="plus"/></Link>
-  <Link href={messagesHref} aria-label="Сообщения" aria-current={pathname.startsWith('/messages')?'page':undefined} className={pathname.startsWith('/messages')?'active':''}><Icon name="messages"/></Link>
-  <Link href={profileHref} aria-label="Мой профиль" aria-current={active('/profile')?'page':undefined} className={active('/profile')?'active':''}><Icon name="profile"/></Link>
+  <Link href="/explore" aria-label="Лента" aria-current={active('/explore')?'page':undefined} className={active('/explore')?'active':''}><Icon name="home"/><span className="nav-label">Лента</span></Link>
+  <Link href="/explore?search=1" aria-label="Поиск" onClick={event=>{event.preventDefault();if(pathname==="/explore")window.dispatchEvent(new Event("wwishes:open-search"));else router.push("/explore?search=1");}}><Icon name="search"/><span className="nav-label">Поиск</span></Link>
+  <Link href={createHref} aria-label="Создать публикацию" className="nav-create"><Icon name="plus"/><span className="nav-label">Создать</span></Link>
+  <Link href={messagesHref} aria-label="Сообщения" aria-current={pathname.startsWith('/messages')?'page':undefined} className={pathname.startsWith('/messages')?'active':''}><Icon name="messages"/><span className="nav-label">Чаты</span></Link>
+  <Link href={profileHref} aria-label="Мой профиль" aria-current={active('/profile')?'page':undefined} className={active('/profile')?'active':''}><Icon name="profile"/><span className="nav-label">Профиль</span></Link>
  </nav>;
 }
