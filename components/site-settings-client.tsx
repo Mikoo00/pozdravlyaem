@@ -22,5 +22,6 @@ export default function SiteSettingsClient(){
    <Link href="/settings/notifications"><span className="profile-shortcut-icon">♧</span><span><strong>Push-уведомления</strong><small>Подписчики, комментарии и отметки «Нравится»</small></span><b>›</b></Link>
    <Link href="/notifications"><span className="profile-shortcut-icon">♧</span><span><strong>Центр уведомлений</strong><small>Посмотреть новые события и сообщения</small></span><b>›</b></Link>
   </section>
+  <section className="settings-panel settings-page-panel profile-privacy-setting"><h2>Конфиденциальность</h2><label><input type="checkbox" checked={savedPublic} disabled={privacyBusy} onChange={e=>void changeSavedPrivacy(e.target.checked)}/> Показывать мой список «Избранное» в публичном профиле</label><p className="settings-hint">По умолчанию список доступен только вам.</p>{privacyMessage&&<p role="status" className="settings-hint">{privacyMessage}</p>}</section>
  </main>;
 }
