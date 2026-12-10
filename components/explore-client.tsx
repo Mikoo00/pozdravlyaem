@@ -2,15 +2,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import FollowButton from '@/components/follow-button';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
+
+type Member = {id:string;name:string;avatarUrl:string|null;followers:number;following:boolean};
 
 type Item = {
   id:string; slug:string|null; ownerId:string; title:string; occasion:string; recipientName:string;
   coverUrl:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
-export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null}) {
+export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
   const [sort,setSort]=useState<'new'|'popular'>('new');
@@ -109,7 +112,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   },[hasMore,loadMore]);
 
   const filtered=useMemo(()=>items.filter(p=>[p.title,p.occasion,p.recipientName,p.organizer].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>sort==='popular'?(b.likes-a.likes||b.views-a.views):new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()),[items,query,sort]);
-  const authors=useMemo(()=>Array.from(new Map(items.map(item=>[item.ownerId,item])).values()).slice(0,12),[items]);
 
   function toggleSaved(id:string) {
     setSaved(current=>{
@@ -139,13 +141,16 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     <main className="social-main">
       <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link><Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
 
-      <section className="social-stories" aria-label="Авторы публичных поздравлений">
-        <div className="social-section-label"><strong>Авторы сообщества</strong><span>Открывайте их страницы</span></div>
+      <section className="social-stories" aria-label="Рекомендованные аккаунты сообщества">
+        <div className="social-section-label"><strong>Авторы сообщества</strong><span>Рекомендуем новых участников</span></div>
         <div className="social-story-list">
-          {authors.map(author=><Link href={'/u/'+author.ownerId} className="social-story" key={author.ownerId}>
-            <span className="social-story-ring">{author.avatarUrl?<img src={author.avatarUrl} alt=""/>:<span>{author.organizer.slice(0,1).toUpperCase()}</span>}</span>
-            <small>{author.organizer}</small>
-          </Link>)}
+          {members.length ? members.map(member=><article className="social-story-card" key={member.id}>
+            <Link href={'/u/'+member.id} className="social-story">
+              <span className="social-story-ring">{member.avatarUrl?<img src={member.avatarUrl} alt=""/>:<span>{member.name.slice(0,1).toUpperCase()}</span>}</span>
+              <small>{member.name}</small>
+            </Link>
+            <FollowButton targetUserId={member.id} isAuthenticated={isAuthenticated} initialFollowing={member.following} initialFollowers={member.followers} compact/>
+          </article>) : <p className="social-members-empty">Пока нет других участников. Пригласите друзей в WWishes!</p>}
         </div>
       </section>
 
