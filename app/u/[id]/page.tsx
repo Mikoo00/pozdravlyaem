@@ -31,6 +31,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         return <article className="explore-card" key={page.id}><Link href={'/'+page.slug} className="explore-cover" style={cover ? {backgroundImage:"linear-gradient(180deg,#17251a00,#17251a55),url('"+cover+"')"} : {}}>{!cover && <span>✳</span>}<small>{page.occasion}</small></Link><div className="explore-card-body"><Link href={'/'+page.slug} className="explore-title"><h3>{page.title}</h3></Link><p className="muted">Для {page.recipient_name}</p><div className="explore-meta"><span>♡ {Number(page.like_count)||0}</span><span>◉ {Number(page.view_count)||0}</span><span>{new Date(page.created_at).toLocaleDateString('ru-RU')}</span></div></div></article>;
       })}</div> : <div className="empty-state"><h3>Пока нет публикаций</h3><p>Автор ещё не поделился публичными поздравлениями.</p></div>}
     </section>
-    <ProfileActivityTabs userId={id} isOwner={user?.id===id} savedPublic={Boolean(profile.saved_public)}/>\n    <footer className="footer">WWishes · Тёплые слова объединяют.</footer>
+    <ProfileActivityTabs userId={id} isOwner={user?.id===id} savedPublic={Boolean(profile.saved_public)}/>
+    <footer className="footer">WWishes · Тёплые слова объединяют.</footer>
   </main>;
 }
