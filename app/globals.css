@@ -698,3 +698,43 @@ body{font-size:16px;line-height:1.55}
 /* Skip off-screen card rendering in long feeds and grids on mobile devices. */
 .social-post{content-visibility:auto;contain-intrinsic-size:auto 520px;}
 .explore-card,.event-card{content-visibility:auto;contain-intrinsic-size:auto 360px;}
+
+
+/* Refined controls: preserve the warm WWishes palette while improving clarity and touch feedback. */
+.button,.nav-pill,.follow-button,.pwa-install-action,.messages-compose>button:last-child,.instagram-send{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.button:not(:disabled):active,.nav-pill:active,.follow-button:not(:disabled):active,.pwa-install-action:active,.messages-compose>button:last-child:not(:disabled):active,.instagram-send:not(:disabled):active{transform:translateY(1px) scale(.985)}
+.button.primary:not(:disabled):hover,.pwa-install-action:hover,.messages-compose>button:last-child:not(:disabled):hover,.instagram-send:not(:disabled):hover{background:var(--green-dark);box-shadow:0 5px 14px #35534024}
+.button.secondary:not(:disabled):hover{background:#e2eadf;color:var(--green-dark)}
+.button.ghost:not(:disabled):hover{background:var(--soft);border-color:#d5dfd3;color:var(--green-dark)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #7e9c82;outline-offset:3px}
+.button:disabled,.follow-button:disabled,.instagram-send:disabled{cursor:not-allowed;opacity:.55}
+.social-nav-item,.messages-thread,.messages-people button,.messages-share-picker>button,.recipient-results button{transition:background-color .16s ease,color .16s ease}
+.social-nav-item:focus-visible,.messages-thread:focus-visible,.messages-people button:focus-visible,.messages-share-picker>button:focus-visible{outline:2px solid #7e9c82;outline-offset:-2px}
+.social-post-action-group button:focus-visible,.social-post-actions>button:focus-visible{outline:2px solid #7e9c82;outline-offset:2px}
+.social-post-actions,.social-post-action-group{align-items:center}
+.social-post-action-group button,.social-post-actions>button{min-width:40px;min-height:40px;border-radius:12px}
+.social-post-action-group button:hover,.social-post-actions>button:hover{background:var(--soft)}
+.social-post-action-group .post-action-like.is-liked{color:#e73545}
+.social-post-action-group .post-action-like.is-liked svg{fill:#e73545;stroke:#e73545}
+.social-post-bottom{justify-content:flex-end}
+.app-bottom-nav .nav-label{display:none}
+@media(max-width:700px){
+  .app-bottom-nav{height:calc(68px + env(safe-area-inset-bottom));padding:4px 5px env(safe-area-inset-bottom);backdrop-filter:saturate(140%) blur(14px);-webkit-backdrop-filter:saturate(140%) blur(14px)}
+  .app-bottom-nav a{width:20%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px}
+  .app-bottom-nav a svg{width:22px;height:22px}
+  .app-bottom-nav .nav-label{display:block;font-size:10px;line-height:1.1;font-weight:600;letter-spacing:.05px;color:var(--muted)}
+  .app-bottom-nav a.active .nav-label{color:var(--green);font-weight:750}
+  .app-bottom-nav a.nav-create{gap:2px;color:var(--green)}
+  .app-bottom-nav a.nav-create svg{width:28px;height:28px;padding:5px;border-radius:11px;background:var(--green);color:white;stroke-width:2}
+  .app-bottom-nav a.nav-create .nav-label{color:var(--green);font-weight:750}
+  .app-bottom-nav a:active{background:var(--soft)}
+  .app-shell .top-actions .nav-link{display:none}
+  .app-shell .welcome>.button{display:none}
+  .social-feed-heading>.button{display:none}
+  .messages-header nav{display:none}
+  .messages-layout{height:calc(100dvh - 190px);min-height:380px}
+  .social-post-action-group button,.social-post-actions>button{min-width:42px;min-height:42px}
+  .cookie-notice{bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.app-bottom-nav .nav-label{font-size:9px}.app-bottom-nav a svg{width:21px;height:21px}}
+@media(prefers-reduced-motion:reduce){.button,.nav-pill,.follow-button,.social-nav-item,.messages-thread,.messages-people button,.social-post-action-group button,.social-post-actions>button{transition:none!important}}
