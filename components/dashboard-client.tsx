@@ -35,7 +35,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const router = useRouter();
   const supabase = createClient();
   const commentCount = wishes.length;
-  const filtered = pages.filter(p => filter === 'all' || p.status === filter);
+  const filtered = useMemo(() => pages.filter(p => filter === 'all' || p.status === filter), [pages, filter]);
+  const wishCountsByPage = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const wish of wishes) result.set(wish.page_id, (result.get(wish.page_id) ?? 0) + 1);
+    return result;
+  }, [wishes]);
   const counts = useMemo(() => ({
     all: pages.length,
     published: pages.filter(p => p.status === 'published').length,
@@ -196,7 +201,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       <div className="toolbar"><h2>Мои события</h2><div className="filters">{(['all', 'published', 'draft', 'unpublished'] as const).map(f => <button key={f} className={filter === f ? 'selected' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Все' : f === 'published' ? 'Опубликованные' : f === 'draft' ? 'Черновики' : 'Снятые'}</button>)}</div></div>
       <section className="event-grid">{filtered.length ? filtered.map(page => <article className="event-card" key={page.id}>
         <div className="event-cover" style={page.cover_path ? { backgroundImage: "linear-gradient(180deg,#17251a12,#17251a55),url('" + coverUrl(page.cover_path) + "')" } : {}}><span className={'status ' + page.status}>{page.status === 'published' ? 'Опубликовано' : page.status === 'draft' ? 'Черновик' : 'Снято с публикации'}</span>{!page.cover_path && <span className="cover-emoji">{emojis[page.occasion] || '✨'}</span>}</div>
-        <div className="event-content"><p className="eyebrow">{page.occasion}</p><h3>{page.title}</h3><p className="muted">Для {page.recipient_name}</p><div className="card-meta"><span>{wishes.filter(w => w.page_id === page.id).length} комментариев</span><span>◉ {page.view_count ?? 0} · ♡ {page.like_count ?? 0}</span></div>
+        <div className="event-content"><p className="eyebrow">{page.occasion}</p><h3>{page.title}</h3><p className="muted">Для {page.recipient_name}</p><div className="card-meta"><span>{wishCountsByPage.get(page.id) ?? 0} комментариев</span><span>◉ {page.view_count ?? 0} · ♡ {page.like_count ?? 0}</span></div>
           <div className="card-actions"><button className="button secondary compact" onClick={() => editPage(page)}>Редактировать</button>{page.status === 'published' ? <><button className="button ghost compact" onClick={() => copyLink(page)}>Копировать ссылку</button><button className="button ghost compact" onClick={() => setStatus(page, 'unpublished')}>Снять</button></> : <button className="button primary compact" onClick={() => setStatus(page, 'published')}>Опубликовать</button>}{page.status !== 'published' && <button className="text-button danger" onClick={() => removePage(page)}>Удалить</button>}</div>
           {page.status === 'published' && <a className="public-link" href={'/' + page.slug} target="_blank" rel="noreferrer">Открыть публичную страницу ↗</a>}
         </div></article>) : <div className="empty-state"><span>✳</span><h3>Здесь пока пусто</h3><p>Создайте первую страницу праздника — это займёт всего пару минут.</p><button className="button primary" onClick={() => editPage()}>Создать страницу</button></div>}</section>
