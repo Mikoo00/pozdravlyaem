@@ -20,6 +20,7 @@ export default function MessagesClient() {
   const [error,setError]=useState('');
   const threadsRequest=useRef(false);
   const messageRequests=useRef(new Set<string>());
+  const messageCursors=useRef(new Map<string,string>());
   const loadThreads=useCallback(async()=>{
     if(threadsRequest.current)return;
     threadsRequest.current=true;
@@ -39,14 +40,20 @@ export default function MessagesClient() {
     if(messageRequests.current.has(id))return;
     messageRequests.current.add(id);
     try{
-      const response=await fetch('/api/messages/'+id,{cache:'no-store'});
+      const cursor=messageCursors.current.get(id);
+      const url='/api/messages/'+id+(cursor?'?after='+encodeURIComponent(cursor):'');
+      const response=await fetch(url,{cache:'no-store'});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error);
-      const next=(data.messages||[]) as Message[];
-      setMessages(current=>current.length===next.length&&current.every((message,index)=>{
-        const candidate=next[index];
-        return message.id===candidate.id&&message.content===candidate.content&&message.shared_page_id===candidate.shared_page_id&&message.created_at===candidate.created_at;
-      })?current:next);
+      const incoming=(data.messages||[]) as Message[];
+      if(incoming.length){
+        messageCursors.current.set(id,incoming[incoming.length-1].created_at);
+        setMessages(current=>{
+          const byId=new Map(current.map(message=>[message.id,message]));
+          for(const message of incoming)byId.set(message.id,message);
+          return [...byId.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-300);
+        });
+      }
     }catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить сообщения.');}
     finally{messageRequests.current.delete(id);}
   },[]);
@@ -76,10 +83,10 @@ export default function MessagesClient() {
       <aside className="messages-threads"><div className="messages-title"><div><p className="eyebrow">WWISHES DIRECT</p><h1>Сообщения</h1></div></div>
         <input className="messages-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти участника…" aria-label="Найти участника" />
         {people.length>0&&<div className="messages-people">{people.map(p=><button key={p.id} onClick={()=>void startChat(p)} disabled={busy}><Avatar person={p}/><span>{p.name}</span><small>Написать</small></button>)}</div>}
-        <div className="messages-thread-list">{threads.map(t=><button key={t.id} className={'messages-thread '+(active?.id===t.id?'active':'')} onClick={()=>{setActive(t);setError('');}}><Avatar person={{id:t.userId,name:t.name,avatarUrl:t.avatarUrl}}/><span><strong>{t.name}</strong><small>{t.lastMessage}</small></span><time>{new Date(t.lastMessageAt).toLocaleDateString('ru-RU')}</time></button>)}{!threads.length&&<p className="muted messages-empty">Пока нет переписок. Найдите участника выше, чтобы начать общение.</p>}</div>
+        <div className="messages-thread-list">{threads.map(t=><button key={t.id} className={'messages-thread '+(active?.id===t.id?'active':'')} onClick={()=>{setActive(t);setMessages([]);setError('');}}><Avatar person={{id:t.userId,name:t.name,avatarUrl:t.avatarUrl}}/><span><strong>{t.name}</strong><small>{t.lastMessage}</small></span><time>{new Date(t.lastMessageAt).toLocaleDateString('ru-RU')}</time></button>)}{!threads.length&&<p className="muted messages-empty">Пока нет переписок. Найдите участника выше, чтобы начать общение.</p>}</div>
       </aside>
       <section className="messages-chat">
-        {active?<><header className="messages-chat-head"><button className="messages-back" onClick={()=>setActive(null)}>←</button><Avatar person={{id:active.userId,name:active.name,avatarUrl:active.avatarUrl}}/><strong>{active.name}</strong><Link href={'/u/'+active.userId}>Профиль</Link></header>
+        {active?<><header className="messages-chat-head"><button className="messages-back" onClick={()=>{setActive(null);setMessages([]);}}>←</button><Avatar person={{id:active.userId,name:active.name,avatarUrl:active.avatarUrl}}/><strong>{active.name}</strong><Link href={'/u/'+active.userId}>Профиль</Link></header>
           <div className="messages-history">{messages.map(m=><article key={m.id} className={'message-bubble '+(m.mine?'mine':'')}><div>{m.content}</div>{m.sharedPage&&<Link className="message-shared-page" href={m.sharedPage.slug?'/'+m.sharedPage.slug:'/explore'}><strong>{m.sharedPage.title}</strong><small>{m.sharedPage.occasion} · Для {m.sharedPage.recipient_name}</small></Link>}<time>{new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!messages.length&&<p className="muted messages-empty">Напишите первое сообщение или поделитесь поздравлением.</p>}</div>
           {shareOpen&&<div className="messages-share-picker"><strong>Ваши опубликованные поздравления</strong>{pages.map(p=><button key={p.id} onClick={()=>void send('',p.id)} disabled={busy}><span>✳</span><span>{p.title}<small>{p.occasion} · Для {p.recipient_name}</small></span><b>Отправить</b></button>)}{!pages.length&&<p className="muted">Нет опубликованных поздравлений.</p>}</div>}
           <form className="messages-compose" onSubmit={e=>{e.preventDefault();void send(textValue);}}><button type="button" className="messages-attach" onClick={()=>void openShare()} aria-label="Поделиться поздравлением">＋</button><input value={textValue} onChange={e=>setTextValue(e.target.value)} maxLength={4000} placeholder="Напишите сообщение…" /><button type="submit" disabled={busy||!textValue.trim()}>Отправить</button></form>
