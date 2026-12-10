@@ -533,3 +533,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}
  .public-profile-stats{gap:11px;font-size:10px}
  .public-profile-stats strong{font-size:13px}
 }
+
+
+.own-follow-stats{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.own-follow-stats>div{display:grid;gap:2px;min-width:75px}
+.own-follow-stats strong{font:700 21px 'Playfair Display';color:var(--ink)}
+.own-follow-stats span{font-size:10px;color:var(--muted)}
+.own-follow-stats .button{margin-left:auto}
+@media(max-width:580px){.own-follow-stats{gap:13px;padding:12px}.own-follow-stats .button{margin-left:0;width:100%}}
