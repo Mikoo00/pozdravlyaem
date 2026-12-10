@@ -574,3 +574,39 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .push-settings p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
 .push-settings-message{flex:1 0 100%;font-size:11px!important}
 @media(max-width:580px){.notifications-list{margin:14px -4px 65px;border-radius:14px}.notification-item{padding:13px 12px;gap:10px}.push-settings{align-items:flex-start}.push-settings>button{width:100%}}
+
+
+/* Readability pass: slightly larger, responsive everyday text */
+body{font-size:16px;line-height:1.55}
+:where(.muted,.intro,.notice,.switch-mode,.user-email,.eyebrow,.toolbar h2,.main-tabs button,
+.filters button,.event-content>.muted,.card-meta,.wish-heading strong,.wish-body p,
+.explore-heading .muted,.result-count,.search-field input,.explore-card-body>.muted,
+.explore-author strong,.explore-author small,.explore-meta,.profile-intro>.muted,
+.stack label,.editor-grid label,.guest-form label,.stack input,.editor-grid input,
+.editor-grid textarea,.editor-grid select,.guest-form input,.guest-form textarea,
+.text-button,.nav-link,.public-link,.empty-state p,.public-wish p,.public-wish strong,
+.engagement-bar,.like-button,.notification-copy strong,.notification-copy>span,
+.notification-copy small,.notifications-list-head p,.notifications-list-head button,
+.push-settings p,.push-settings h3,.instagram-composer-input textarea,
+.comments-sheet-empty,.comments-sheet-head h2){font-size:clamp(13px, .86rem + .15vw, 15px)}
+.button{font-size:14px}
+.button.compact{font-size:13px}
+.text-button{font-size:13px}
+.stack label,.editor-grid label,.guest-form label{font-size:14px}
+.stack input,.editor-grid input,.editor-grid textarea,.editor-grid select,
+.guest-form input,.guest-form textarea{font-size:15px}
+.eyebrow{font-size:11px;letter-spacing:1.7px}
+.card-meta,.explore-meta,.notification-copy small{font-size:12px}
+.wish-heading span,.wish-body small,.explore-author small{font-size:12px}
+.search-field input{font-size:15px}
+.filters button,.main-tabs button{font-size:13px}
+.instagram-composer-input textarea{font-size:15px!important;line-height:1.5!important}
+.comments-sheet-empty{font-size:15px!important;line-height:1.65!important}
+@media(max-width:700px){
+ body{font-size:16px}
+ .app-shell,.public-shell{font-size:16px}
+ .button{font-size:14px}
+ .button.compact{font-size:13px}
+ .filters button,.main-tabs button{font-size:13px}
+ .card-meta,.explore-meta,.notification-copy small{font-size:12px}
+}
