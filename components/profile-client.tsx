@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useSitePreferences } from '@/components/site-preferences';
+import PushSettings from '@/components/push-settings';
 
 export default function ProfileClient({email,userId,initialName,initialBio,initialAvatar,initialAvatarPath}:{email:string;userId:string;initialName:string;initialBio:string;initialAvatar:string|null;initialAvatarPath:string|null}) {
   const [name,setName]=useState(initialName);
@@ -61,6 +62,7 @@ export default function ProfileClient({email,userId,initialName,initialBio,initi
         {notice&&<p className="notice" role="status">{notice}</p>}
       </div>
     </section>
+    <PushSettings />
     <section className="settings-panel" aria-labelledby="settings-heading">
       <h2 id="settings-heading">{en?'Appearance and language':'Настройки сайта'}</h2>
       <p>{en?'These preferences are saved in this browser and applied across the site.':'Настройки сохраняются в этом браузере и применяются при следующих посещениях сайта.'}</p>
