@@ -15,12 +15,8 @@ export async function POST(request:Request){
 
   if(batchParsed.success){
     const slugs=[...new Set(batchParsed.data.slugs)];
-    const {data:pages,error}=await supabase.from('pages').select('id,slug,view_count,like_count').in('slug',slugs).eq('status','published');
+    const {data:states,error}=await supabase.rpc('get_public_page_engagement_states',{p_slugs:slugs,p_visitor_id:visitor});
     if(error)return NextResponse.json({error:'Не удалось получить состояние отметок.'},{status:500});
-    const states=await Promise.all((pages??[]).map(async page=>{
-      const {data, error:stateError}=await supabase.rpc('get_page_like_state',{p_page_id:page.id,p_visitor_id:visitor});
-      return {slug:page.slug,liked:!stateError&&Boolean(data),likes:Number(page.like_count)||0,views:Number(page.view_count)||0};
-    }));
     const response=NextResponse.json({states});
     response.cookies.set('pozdravlyaem_visitor',visitor,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:60*60*24*365});
     return response;
