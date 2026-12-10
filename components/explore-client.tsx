@@ -193,7 +193,8 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
             <div className="social-post-author-copy"><Link href={'/u/'+post.ownerId}><strong>{post.organizer}</strong></Link><small>{post.occasion} · {new Date(post.createdAt).toLocaleDateString('ru-RU')}</small></div>
             <Link className="social-more" href={'/u/'+post.ownerId} aria-label="Открыть профиль автора">•••</Link>
           </div>
-          <Link href={'/'+post.slug} className={'social-post-media'+(post.coverUrl?' has-cover':'')} style={post.coverUrl?{backgroundImage:"linear-gradient(180deg,#00000008,#00000036),url('"+post.coverUrl+"')"}:{}}>
+          <Link href={'/'+post.slug} className={'social-post-media'+(post.coverUrl?' has-cover':'')}>
+            {post.coverUrl&&<img className="social-post-cover" src={post.coverUrl} alt={'Обложка публикации: '+post.title} loading="lazy" decoding="async"/>}
             {!post.coverUrl&&<span className="social-post-decoration">✳</span>}
             <span className="social-post-media-title">{post.title}</span>
             <span className="social-post-media-recipient">Для {post.recipientName}</span>
