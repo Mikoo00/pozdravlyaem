@@ -136,6 +136,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
       <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
       <button className="social-nav-item" onClick={()=>{setSearchOpen(v=>!v);window.setTimeout(()=>searchRef.current?.focus(),80);}}><span>⌕</span>Поиск</button>
       <Link className="social-nav-item" href="/dashboard"><span>＋</span>Создать</Link>
+      {isAuthenticated&&<Link className="social-nav-item" href="/notifications"><span>♧</span>Уведомления</Link>}
       <Link className="social-nav-item" href={isAuthenticated?'/profile':'/login'}><span>◉</span>Профиль</Link>
       <div className="social-sidebar-note">Тёплые слова объединяют.</div>
     </aside>
