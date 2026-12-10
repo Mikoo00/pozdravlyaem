@@ -1,29 +1,165 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-const schema=z.object({action:z.enum(['like','save','repost','privacy']),pageId:z.string().uuid().optional(),enabled:z.boolean().optional(),active:z.boolean().optional()});
-export async function GET(request:Request){
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
- const url=new URL(request.url),target=url.searchParams.get('userId')||user?.id||'',type=url.searchParams.get('type')||'like';
- if(!target)return NextResponse.json({error:'Профиль не найден.'},{status:404});
- if(!user&&type!=='posts')return NextResponse.json({error:'Войдите, чтобы просмотреть эту вкладку.'},{status:401});
- if(!['posts','like','save','repost'].includes(type))return NextResponse.json({error:'Неизвестная вкладка.'},{status:400});
- const {data:profile}=await supabase.from('profiles').select('saved_public').eq('user_id',target).maybeSingle();if(!profile)return NextResponse.json({error:'Профиль не найден.'},{status:404});
- if(type==='save'&&target!==user?.id&&!profile.saved_public)return NextResponse.json({items:[],private:true});
- if(type==='posts'){const {data:pages,error}=await supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id').eq('owner_id',target).eq('status','published').order('created_at',{ascending:false}).limit(100);if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:(pages||[]).map(page=>({id:page.id,created_at:page.created_at,pages:page})),private:false,savedPublic:Boolean(profile.saved_public)});}
- if(!user)return NextResponse.json({error:'Войдите, чтобы просмотреть эту вкладку.'},{status:401});
- const {data,error}=await supabase.from('page_user_activity').select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id,status)').eq('user_id',target).eq('activity_type',type).eq('pages.status','published').order('created_at',{ascending:false}).limit(100);
- if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:data||[],private:false,savedPublic:Boolean(profile.saved_public)});
+
+const activitySchema = z.object({
+  action: z.enum(['like', 'save', 'repost', 'privacy']),
+  pageId: z.string().uuid().optional(),
+  enabled: z.boolean().optional(),
+  active: z.boolean().optional(),
+});
+
+export async function GET(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const url = new URL(request.url);
+  const targetUserId = url.searchParams.get('userId') || user?.id || '';
+  const type = url.searchParams.get('type') || 'like';
+
+  if (!targetUserId) {
+    return NextResponse.json({ error: 'Профиль не найден.' }, { status: 404 });
+  }
+  if (!['posts', 'like', 'save', 'repost'].includes(type)) {
+    return NextResponse.json({ error: 'Неизвестная вкладка.' }, { status: 400 });
+  }
+  if (!user && type !== 'posts') {
+    return NextResponse.json({ error: 'Войдите, чтобы просмотреть эту вкладку.' }, { status: 401 });
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('saved_public')
+    .eq('user_id', targetUserId)
+    .maybeSingle();
+
+  if (!profile) {
+    return NextResponse.json({ error: 'Профиль не найден.' }, { status: 404 });
+  }
+  if (type === 'save' && targetUserId !== user?.id && !profile.saved_public) {
+    return NextResponse.json({ items: [], private: true, savedPublic: false });
+  }
+
+  if (type === 'posts') {
+    const { data: pages, error } = await supabase
+      .from('pages')
+      .select('id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id')
+      .eq('owner_id', targetUserId)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      return NextResponse.json({ error: 'Не удалось загрузить публикации.' }, { status: 500 });
+    }
+    return NextResponse.json({
+      items: (pages || []).map((page) => ({
+        id: page.id,
+        created_at: page.created_at,
+        pages: page,
+      })),
+      private: false,
+      savedPublic: Boolean(profile.saved_public),
+    });
+  }
+
+  if (!user) {
+    return NextResponse.json({ error: 'Войдите, чтобы просмотреть эту вкладку.' }, { status: 401 });
+  }
+
+  const { data, error } = await supabase
+    .from('page_user_activity')
+    .select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id,status)')
+    .eq('user_id', targetUserId)
+    .eq('activity_type', type)
+    .eq('pages.status', 'published')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    return NextResponse.json({ error: 'Не удалось загрузить публикации.' }, { status: 500 });
+  }
+  return NextResponse.json({
+    items: data || [],
+    private: false,
+    savedPublic: Boolean(profile.saved_public),
+  });
 }
-export async function POST(request:Request){
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Войдите в аккаунт.'},{status:401});
- let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:'Некорректный запрос.'},{status:400});}
- const parsed=schema.safeParse(body);if(!parsed.success)return NextResponse.json({error:'Некорректные данные.'},{status:400});
- if(parsed.data.action==='privacy'){if(typeof parsed.data.enabled!=='boolean')return NextResponse.json({error:'Укажите видимость избранного.'},{status:400});const {error}=await supabase.from('profiles').update({saved_public:parsed.data.enabled}).eq('user_id',user.id);if(error)return NextResponse.json({error:'Не удалось сохранить настройку.'},{status:500});return NextResponse.json({savedPublic:parsed.data.enabled});}
- if(!parsed.data.pageId)return NextResponse.json({error:'Не указана публикация.'},{status:400});
- const {data:existing}=await supabase.from('page_user_activity').select('id').eq('user_id',user.id).eq('page_id',parsed.data.pageId).eq('activity_type',parsed.data.action).maybeSingle();
- const shouldBeActive=parsed.data.active??!existing;
- if(existing&&!shouldBeActive){const {error}=await supabase.from('page_user_activity').delete().eq('id',existing.id);if(error)return NextResponse.json({error:'Не удалось обновить список.'},{status:500});return NextResponse.json({active:false});}
- if(!existing&&shouldBeActive){const {error}=await supabase.from('page_user_activity').insert({user_id:user.id,page_id:parsed.data.pageId,activity_type:parsed.data.action});if(error)return NextResponse.json({error:'Не удалось добавить публикацию.'},{status:500});}
- return NextResponse.json({active:shouldBeActive});
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: 'Войдите в аккаунт.' }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Некорректный запрос.' }, { status: 400 });
+  }
+
+  const parsed = activitySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Некорректные данные.' }, { status: 400 });
+  }
+
+  if (parsed.data.action === 'privacy') {
+    if (typeof parsed.data.enabled !== 'boolean') {
+      return NextResponse.json({ error: 'Укажите видимость избранного.' }, { status: 400 });
+    }
+    const { error } = await supabase
+      .from('profiles')
+      .update({ saved_public: parsed.data.enabled })
+      .eq('user_id', user.id);
+
+    if (error) {
+      return NextResponse.json({ error: 'Не удалось сохранить настройку.' }, { status: 500 });
+    }
+    return NextResponse.json({ savedPublic: parsed.data.enabled });
+  }
+
+  if (!parsed.data.pageId) {
+    return NextResponse.json({ error: 'Не указана публикация.' }, { status: 400 });
+  }
+
+  const { data: existing, error: lookupError } = await supabase
+    .from('page_user_activity')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('page_id', parsed.data.pageId)
+    .eq('activity_type', parsed.data.action)
+    .maybeSingle();
+
+  if (lookupError) {
+    return NextResponse.json({ error: 'Не удалось проверить список.' }, { status: 500 });
+  }
+
+  const shouldBeActive = parsed.data.active ?? !existing;
+  if (existing && !shouldBeActive) {
+    const { error } = await supabase
+      .from('page_user_activity')
+      .delete()
+      .eq('id', existing.id);
+    if (error) {
+      return NextResponse.json({ error: 'Не удалось обновить список.' }, { status: 500 });
+    }
+    return NextResponse.json({ active: false });
+  }
+
+  if (!existing && shouldBeActive) {
+    const { error } = await supabase
+      .from('page_user_activity')
+      .insert({
+        user_id: user.id,
+        page_id: parsed.data.pageId,
+        activity_type: parsed.data.action,
+      });
+    if (error) {
+      return NextResponse.json({ error: 'Не удалось добавить публикацию.' }, { status: 500 });
+    }
+  }
+
+  return NextResponse.json({ active: shouldBeActive });
 }
