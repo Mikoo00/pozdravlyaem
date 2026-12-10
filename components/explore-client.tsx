@@ -70,7 +70,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function openComments(item:Item){
     if(!item.slug)return;
-    setCommentsPost(item);setCommentsExpanded(false);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
+    setCommentsPost(item);setComments([]);setCommentText('');setCommentError('');setCommentsLoading(true);
     try{const r=await fetch('/api/wishes?slug='+encodeURIComponent(item.slug||''),{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить комментарии.');setComments(d.comments||[]);setVisibleReplies({});setReplyTo(null);}catch(e){setCommentError(e instanceof Error?e.message:'Не удалось загрузить комментарии.');}finally{setCommentsLoading(false);}
   }
 
