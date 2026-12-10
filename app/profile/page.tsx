@@ -2,13 +2,14 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import NotificationsBell from '@/components/notifications-bell';
+import ProfileActivityTabs from '@/components/profile-activity-tabs';
 export const dynamic='force-dynamic';
 export default async function ProfilePage(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)redirect('/login');
  const [{data:profile},{count:followers},{count:following}]=await Promise.all([
-  supabase.from('profiles').select('display_name,bio,avatar_path').eq('user_id',user.id).maybeSingle(),
+  supabase.from('profiles').select('display_name,bio,avatar_path,saved_public').eq('user_id',user.id).maybeSingle(),
   supabase.from('follows').select('*',{count:'exact',head:true}).eq('following_id',user.id),
   supabase.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',user.id)
  ]);
