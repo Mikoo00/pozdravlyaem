@@ -6,7 +6,6 @@ create table if not exists public.follows (
   constraint follows_no_self check (follower_id <> following_id)
 );
 create index if not exists follows_following_id_idx on public.follows(following_id);
-create index if not exists follows_follower_id_idx on public.follows(follower_id);
 alter table public.follows enable row level security;
 revoke all on public.follows from public, anon, authenticated;
 grant select on public.follows to anon, authenticated;
