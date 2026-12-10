@@ -72,7 +72,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||'Не удалось получить состояние отметок.');
         const statesBySlug=new Map<string,{liked:boolean;likes:number}>(
-          (data.states||[]).map((state:{slug:string;liked:boolean;likes:number})=>[state.slug,{liked:Boolean(state.liked),likes:Number(state.likes)||0}])
+          (data.states||[]).map((state:{slug:string;liked:boolean;likes:number})=>[state.slug,{liked:Boolean(state.liked),likes:Number(state.likes)||0}] as const)
         );
         const likeStates:Record<string,boolean>={};
         const likeCounts:Record<string,number>={};
