@@ -18,11 +18,16 @@ export default async function ExplorePage() {
   const currentAvatarUrl = currentProfile?.avatar_path ? supabase.storage.from('avatars').getPublicUrl(currentProfile.avatar_path).data.publicUrl : null;
   const followedIds = new Set((followedRows ?? []).map(row => row.following_id));
   const memberIds = (members ?? []).map(member => member.user_id);
-  const { data: followerRows } = memberIds.length
-    ? await supabase.from('follows').select('following_id').in('following_id', memberIds)
-    : { data: [] };
-  const followerCounts = new Map<string, number>();
-  for (const row of followerRows ?? []) followerCounts.set(row.following_id, (followerCounts.get(row.following_id) ?? 0) + 1);
+  const ownerIds = [...new Set((pages ?? []).map(p => p.owner_id))];
+  const [followerCountsResult, profilesResult] = await Promise.all([
+    memberIds.length
+      ? supabase.rpc('get_public_follower_counts', { p_user_ids: memberIds })
+      : Promise.resolve({ data: [] }),
+    ownerIds.length
+      ? supabase.from('profiles').select('user_id,display_name,bio,avatar_path').in('user_id',ownerIds)
+      : Promise.resolve({ data: [] })
+  ]);
+  const followerCounts = new Map((followerCountsResult.data ?? []).map(row => [row.user_id, Number(row.follower_count) || 0]));
   const recommendedMembers = (members ?? []).map(member => ({
     id: member.user_id,
     name: member.display_name || 'Автор WWishes',
@@ -30,10 +35,7 @@ export default async function ExplorePage() {
     followers: followerCounts.get(member.user_id) ?? 0,
     following: followedIds.has(member.user_id)
   }));
-  const ownerIds = [...new Set((pages ?? []).map(p => p.owner_id))];
-  const { data: profiles } = ownerIds.length
-    ? await supabase.from('profiles').select('user_id,display_name,bio,avatar_path').in('user_id',ownerIds)
-    : { data: [] };
+  const profiles = profilesResult.data;
   const profileMap = new Map((profiles ?? []).map(p => [p.user_id,p]));
   const items = (pages ?? []).map(p => {
     const profile = profileMap.get(p.owner_id);
