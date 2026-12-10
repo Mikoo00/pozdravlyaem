@@ -94,7 +94,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function toggleLike(item:Item){
     if(!item.slug)return;
-    try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'like'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось изменить отметку.');setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}catch(e){setError(e instanceof Error?e.message:'Не удалось поставить лайк.');}
+    try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'like'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось изменить отметку.');setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));if(isAuthenticated){await fetch('/api/profile/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'like',pageId:item.id})});}}catch(e){setError(e instanceof Error?e.message:'Не удалось поставить лайк.');}
   }
 
   async function openComments(item:Item){
