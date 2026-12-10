@@ -9,12 +9,14 @@ export default function FollowButton({
   initialFollowing = false,
   initialFollowers = 0,
   compact = false,
+  onChange,
 }: {
   targetUserId: string;
   isAuthenticated: boolean;
   initialFollowing?: boolean;
   initialFollowers?: number;
   compact?: boolean;
+  onChange?: (following: boolean) => void;
 }) {
   const [following, setFollowing] = useState(initialFollowing);
   const [followers, setFollowers] = useState(initialFollowers);
@@ -42,12 +44,14 @@ export default function FollowButton({
         if (deleteError) throw deleteError;
         setFollowing(false);
         setFollowers(value => Math.max(0, value - 1));
+        onChange?.(false);
       } else {
         const { error: insertError } = await supabase.from('follows')
           .insert({ follower_id: user.id, following_id: targetUserId });
         if (insertError && insertError.code !== '23505') throw insertError;
         setFollowing(true);
         if (!insertError) setFollowers(value => value + 1);
+        onChange?.(true);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Не удалось изменить подписку.');
