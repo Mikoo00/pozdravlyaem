@@ -11,8 +11,8 @@ export default async function ExplorePage() {
   ]);
   const [{ data: currentProfile }, { data: members }, { data: followedRows }] = await Promise.all([
     user ? supabase.from('profiles').select('avatar_path').eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null }),
-    (user ? supabase.from('profiles').select('user_id,display_name,bio,avatar_path,updated_at').neq('user_id', user.id) : supabase.from('profiles').select('user_id,display_name,bio,avatar_path,updated_at'))
-      .order('updated_at', { ascending: false }).limit(12),
+    (user ? supabase.from('profiles').select('user_id,display_name,bio,avatar_path').neq('user_id', user.id) : supabase.from('profiles').select('user_id,display_name,bio,avatar_path,updated_at'))
+      .order('user_id', { ascending: true }).limit(12),
     user ? supabase.from('follows').select('following_id').eq('follower_id', user.id) : Promise.resolve({ data: [] })
   ]);
   const currentAvatarUrl = currentProfile?.avatar_path ? supabase.storage.from('avatars').getPublicUrl(currentProfile.avatar_path).data.publicUrl : null;
