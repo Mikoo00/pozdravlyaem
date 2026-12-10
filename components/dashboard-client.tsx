@@ -35,6 +35,13 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const router = useRouter();
   const supabase = createClient();
   const commentCount = wishes.length;
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+  useEffect(() => () => {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+  }, [mediaPreview]);
   const filtered = useMemo(() => pages.filter(p => filter === 'all' || p.status === filter), [pages, filter]);
   const wishCountsByPage = useMemo(() => {
     const result = new Map<string, number>();
