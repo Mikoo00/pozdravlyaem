@@ -65,29 +65,31 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     const pending=items.filter(item=>item.slug&&!requestedLikeIds.current.has(item.id));
     if(!pending.length)return;
     pending.forEach(item=>requestedLikeIds.current.add(item.id));
-    let cursor=0;
-    const likeStates:Record<string,boolean>={};
-    const likeCounts:Record<string,number>={};
-    const workers=Array.from({length:Math.min(4,pending.length)},async()=>{
-      while(cursor<pending.length){
-        const item=pending[cursor++];
-        try{
-          const response=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'state'})});
-          const data=await response.json();
-          if(!response.ok)throw new Error('Не удалось получить состояние отметки.');
-          likeStates[item.id]=Boolean(data.liked);
-          likeCounts[item.id]=Number(data.likes)||0;
-        }catch{
-          requestedLikeIds.current.delete(item.id);
+    const slugs=pending.map(item=>item.slug).filter((slug):slug is string=>Boolean(slug));
+    void (async()=>{
+      try{
+        const response=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'states',slugs})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Не удалось получить состояние отметок.');
+        const statesBySlug=new Map<string,{liked:boolean;likes:number}>(
+          (data.states||[]).map((state:{slug:string;liked:boolean;likes:number})=>[state.slug,{liked:Boolean(state.liked),likes:Number(state.likes)||0}])
+        );
+        const likeStates:Record<string,boolean>={};
+        const likeCounts:Record<string,number>={};
+        for(const item of pending){
+          const state=item.slug?statesBySlug.get(item.slug):undefined;
+          if(!state){requestedLikeIds.current.delete(item.id);continue;}
+          likeStates[item.id]=state.liked;
+          likeCounts[item.id]=state.likes;
         }
+        if(Object.keys(likeStates).length){
+          setLikedById(current=>({...current,...likeStates}));
+          setLikesById(current=>({...current,...likeCounts}));
+        }
+      }catch{
+        pending.forEach(item=>requestedLikeIds.current.delete(item.id));
       }
-    });
-    void Promise.all(workers).then(()=>{
-      if(Object.keys(likeStates).length){
-        setLikedById(current=>({...current,...likeStates}));
-        setLikesById(current=>({...current,...likeCounts}));
-      }
-    });
+    })();
   },[items]);
 
   async function toggleLike(item:Item){
