@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { EventPage, Wish, PageStatus } from '@/lib/types';
 
-type Draft = { id?: string; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; media_path: string | null; media_type: string | null };
-const emptyDraft: Draft = { occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, media_path: null, media_type: null };
+type Recipient = { id: string; name: string; avatarUrl: string | null };
+type Draft = { id?: string; recipient_user_id?: string | null; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; media_path: string | null; media_type: string | null };
+const emptyDraft: Draft = { recipient_user_id: null, occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, media_path: null, media_type: null };
 const emojis: Record<string, string> = {
   'День рождения':'🎂','Свадьба':'💍','Юбилей':'🌷','Новый год':'🎄','Рождество':'✨',
   'Пасха':'🐣','День святого Валентина':'❤️','23 февраля':'🎖️','8 марта':'🌷',
@@ -28,6 +29,9 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const [filter, setFilter] = useState<'all' | PageStatus>('all');
   const [tab, setTab] = useState<'pages' | 'comments'>('pages');
   const [toast, setToast] = useState('');
+  const [recipientQuery, setRecipientQuery] = useState('');
+  const [recipientResults, setRecipientResults] = useState<Recipient[]>([]);
+  const [recipientSearching, setRecipientSearching] = useState(false);
   const router = useRouter();
   const supabase = createClient();
   const commentCount = wishes.length;
@@ -39,10 +43,25 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     unpublished: pages.filter(p => p.status === 'unpublished').length
   }), [pages]);
 
+  useEffect(() => {
+    if (!editing || recipientQuery.trim().length < 2) { setRecipientResults([]); return; }
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setRecipientSearching(true);
+      try {
+        const response = await fetch('/api/users/search?q=' + encodeURIComponent(recipientQuery.trim()));
+        const data = await response.json();
+        if (active && response.ok) setRecipientResults(data.users ?? []);
+      } catch { if (active) setRecipientResults([]); }
+      finally { if (active) setRecipientSearching(false); }
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [recipientQuery, editing]);
+
   function flash(message: string) { setToast(message); window.setTimeout(() => setToast(''), 3000); }
   function editPage(page?: EventPage) {
-    setDraft(page ? { id: page.id, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path, media_path: page.media_path, media_type: page.media_type } : emptyDraft);
-    setFile(null); setPreview(''); setMediaFile(null); setMediaPreview(''); setEditing(true);
+    setDraft(page ? { id: page.id, recipient_user_id: page.recipient_user_id ?? null, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path, media_path: page.media_path, media_type: page.media_type } : emptyDraft);
+    setFile(null); setPreview(''); setMediaFile(null); setMediaPreview(''); setRecipientQuery(''); setRecipientResults([]); setEditing(true);
   }
   function coverUrl(path: string | null) { return path ? supabase.storage.from('covers').getPublicUrl(path).data.publicUrl : ''; }
   function mediaUrl(path: string | null) { return path ? supabase.storage.from('media').getPublicUrl(path).data.publicUrl : ''; }
@@ -80,7 +99,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       let id = draft.id;
       if (!id) {
         const { data, error } = await supabase.from('pages').insert({
-          occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
+          occasion: draft.occasion, recipient_name: draft.recipient_name.trim(), recipient_user_id: draft.recipient_user_id || null,
           title: draft.title.trim(), message: draft.message.trim(), status: 'draft'
         }).select('id').single();
         if (error) throw error;
@@ -110,7 +129,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         mediaPath = upload.path; mediaType = mediaFile.type as 'image/gif' | 'video/mp4' | 'video/webm'; uploadedMediaPath = upload.path;
       }
       const { error: updateError } = await supabase.from('pages').update({
-        occasion: draft.occasion, recipient_name: draft.recipient_name.trim(),
+        occasion: draft.occasion, recipient_name: draft.recipient_name.trim(), recipient_user_id: draft.recipient_user_id || null,
         title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath, media_path: mediaPath, media_type: mediaType
       }).eq('id', id);
       if (updateError) throw updateError;
@@ -126,7 +145,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       const { data: updated, error: readError } = await supabase.from('pages').select('*').eq('id', id).single();
       if (readError) throw readError;
       setPages(prev => prev.some(p => p.id === id) ? prev.map(p => p.id === id ? updated : p) : [updated, ...prev]);
-      setEditing(false); setDraft(emptyDraft); setFile(null); setPreview(''); setMediaFile(null); setMediaPreview('');
+      setEditing(false); setDraft(emptyDraft); setRecipientQuery(''); setRecipientResults([]); setFile(null); setPreview(''); setMediaFile(null); setMediaPreview('');
       flash(publish ? 'Страница опубликована!' : 'Черновик сохранён.');
     } catch (error) {
       if (uploadedPath) await supabase.storage.from('covers').remove([uploadedPath]);
@@ -189,6 +208,11 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       <div className="modal-head"><div><p className="eyebrow">РЕДАКТОР СОБЫТИЯ</p><h2>{draft.id ? 'Редактировать страницу' : 'Новая страница'}</h2></div><button className="close-button" onClick={() => setEditing(false)}>×</button></div>
       <div className="editor-grid"><label>Повод<select value={draft.occasion} onChange={e => setDraft({ ...draft, occasion: e.target.value })}>{OCCASIONS.map(occasion => <option key={occasion}>{occasion}</option>)}</select></label>
         <label>Имя получателя<input maxLength={60} value={draft.recipient_name} onChange={e => setDraft({ ...draft, recipient_name: e.target.value })} placeholder="Например, Анна" /></label>
+        <div className="full recipient-picker"><label>Отметить аккаунт получателя <span>Необязательно · только зарегистрированные участники</span><input value={recipientQuery} onChange={e => { setRecipientQuery(e.target.value); setDraft({ ...draft, recipient_user_id: null }); }} placeholder="Найти по имени пользователя" /></label>
+          {recipientSearching && <small className="muted">Ищем участников…</small>}
+          {recipientResults.length > 0 && <div className="recipient-results">{recipientResults.map(person => <button type="button" key={person.id} onClick={() => { setDraft({ ...draft, recipient_user_id: person.id }); setRecipientQuery(person.name); setRecipientResults([]); }}><span className="recipient-avatar">{person.avatarUrl ? <img src={person.avatarUrl} alt="" /> : person.name.slice(0,1).toUpperCase()}</span><strong>{person.name}</strong><span>Отметить</span></button>)}</div>}
+          {draft.recipient_user_id && <small className="muted">Аккаунт получателя отмечен в публикации.</small>}
+        </div>
         <label className="full">Заголовок страницы<input maxLength={100} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="С днём рождения, Аня!" /></label>
         <label className="full">Текст поздравления<textarea maxLength={3000} rows={5} value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} placeholder="Напишите несколько тёплых слов…" /></label>
         <div className="full"><label className="upload-label">Обложка <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => chooseFile(e.target.files?.[0] ?? null)} /></label>{(preview || draft.cover_path) && <div className="preview-wrap"><img src={preview || coverUrl(draft.cover_path)} alt="Предпросмотр обложки" /><button type="button" className="text-button" onClick={() => { setFile(null); setPreview(''); setDraft({ ...draft, cover_path: null }); }}>Убрать обложку</button></div>}</div>
