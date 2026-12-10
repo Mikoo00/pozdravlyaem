@@ -20,12 +20,12 @@ export default async function ProfilePage(){
    <nav className="top-actions profile-top-actions" aria-label="Действия профиля">
     <NotificationsBell />
     <Link className="topbar-avatar" href={'/u/'+user.id} aria-label="Открыть публичный профиль">{avatarUrl?<img src={avatarUrl} alt=""/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link>
-    <Link className="profile-menu-button" href="/settings" aria-label="Настройки сайта" title="Настройки сайта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></Link>
+    <Link className="profile-menu-button" href="/settings" aria-label="Открыть настройки сайта" title="Настройки сайта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></Link>
    </nav>
   </header>
   <section className="profile-intro">
    <p className="eyebrow">ВАША СТРАНИЦА</p><h1>Мой профиль</h1>
-   <p className="muted">Управляйте своей страницей и настройками WWishes.</p>
+   <p className="muted">Ваша страница и информация о вас.</p>
   </section>
   <section className="profile-overview-card">
    <div className="profile-overview-avatar">{avatarUrl?<img src={avatarUrl} alt=""/>:<span>{displayName.slice(0,1).toUpperCase()}</span>}</div>
@@ -33,9 +33,5 @@ export default async function ProfilePage(){
    <Link className="button primary compact" href="/profile/edit">Редактировать профиль</Link>
   </section>
   <section className="own-follow-stats"><div><strong>{followers??0}</strong><span>Подписчиков</span></div><div><strong>{following??0}</strong><span>Подписок</span></div><Link className="button secondary compact" href={'/u/'+user.id}>Открыть публичный профиль</Link></section>
-  <section className="profile-shortcuts">
-   <Link href="/settings"><span className="profile-shortcut-icon">☷</span><span><strong>Настройки сайта</strong><small>Язык, тема и шрифт интерфейса</small></span><b>›</b></Link>
-   <Link href="/settings/notifications"><span className="profile-shortcut-icon">♧</span><span><strong>Push-уведомления</strong><small>Управление уведомлениями на устройстве</small></span><b>›</b></Link>
-  </section>
  </main>;
 }
