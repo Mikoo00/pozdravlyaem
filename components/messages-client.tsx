@@ -21,6 +21,7 @@ export default function MessagesClient() {
   const threadsRequest=useRef(false);
   const messageRequests=useRef(new Set<string>());
   const messageCursors=useRef(new Map<string,string>());
+  const activeConversationId=useRef<string|null>(null);
   const loadThreads=useCallback(async()=>{
     if(threadsRequest.current)return;
     threadsRequest.current=true;
@@ -46,6 +47,7 @@ export default function MessagesClient() {
       const data=await response.json();
       if(!response.ok)throw new Error(data.error);
       const incoming=(data.messages||[]) as Message[];
+      if(activeConversationId.current!==id)return;
       if(incoming.length){
         messageCursors.current.set(id,incoming[incoming.length-1].created_at);
         setMessages(current=>{
@@ -65,6 +67,7 @@ export default function MessagesClient() {
     return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
   },[loadThreads]);
   useEffect(()=>{
+    activeConversationId.current=active?.id??null;
     if(!active)return;
     const conversationId=active.id;
     const refresh=()=>{if(document.visibilityState==='visible')void loadMessages(conversationId);};
@@ -74,7 +77,7 @@ export default function MessagesClient() {
     return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
   },[active?.id,loadMessages]);
   useEffect(()=>{let alive=true;if(query.trim().length<2){setPeople([]);return;}const timer=window.setTimeout(async()=>{try{const r=await fetch('/api/users/search?q='+encodeURIComponent(query));const d=await r.json();if(alive&&r.ok)setPeople(d.users||[]);}catch{if(alive)setPeople([]);}},250);return()=>{alive=false;window.clearTimeout(timer);};},[query]);
-  async function startChat(person:Person){setBusy(true);setError('');try{const r=await fetch('/api/messages/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipientId:person.id})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadThreads();const thread:Thread={id:d.conversationId,userId:person.id,name:person.name,avatarUrl:person.avatarUrl,lastMessage:'Начните общение',lastMessageAt:new Date().toISOString()};setActive(thread);setMessages([]);setQuery('');setPeople([]);}catch(e){setError(e instanceof Error?e.message:'Не удалось открыть чат.');}finally{setBusy(false);}}
+  async function startChat(person:Person){setBusy(true);setError('');try{const r=await fetch('/api/messages/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipientId:person.id})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadThreads();const thread:Thread={id:d.conversationId,userId:person.id,name:person.name,avatarUrl:person.avatarUrl,lastMessage:'Начните общение',lastMessageAt:new Date().toISOString()};activeConversationId.current=thread.id;setActive(thread);setMessages([]);setQuery('');setPeople([]);}catch(e){setError(e instanceof Error?e.message:'Не удалось открыть чат.');}finally{setBusy(false);}}
   async function send(content:string,sharedPageId?:string){if(!active||busy)return;setBusy(true);setError('');try{const r=await fetch('/api/messages/'+active.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,sharedPageId})});const d=await r.json();if(!r.ok)throw new Error(d.error);setTextValue('');setShareOpen(false);await loadMessages(active.id);await loadThreads();}catch(e){setError(e instanceof Error?e.message:'Не удалось отправить сообщение.');}finally{setBusy(false);}}
   async function openShare(){setShareOpen(v=>!v);if(pages.length)return;try{const r=await fetch('/api/messages/my-pages');const d=await r.json();if(!r.ok)throw new Error(d.error);setPages(d.pages||[]);}catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить ваши поздравления.');}}
   return <main className="messages-shell">
@@ -83,10 +86,10 @@ export default function MessagesClient() {
       <aside className="messages-threads"><div className="messages-title"><div><p className="eyebrow">WWISHES DIRECT</p><h1>Сообщения</h1></div></div>
         <input className="messages-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти участника…" aria-label="Найти участника" />
         {people.length>0&&<div className="messages-people">{people.map(p=><button key={p.id} onClick={()=>void startChat(p)} disabled={busy}><Avatar person={p}/><span>{p.name}</span><small>Написать</small></button>)}</div>}
-        <div className="messages-thread-list">{threads.map(t=><button key={t.id} className={'messages-thread '+(active?.id===t.id?'active':'')} onClick={()=>{setActive(t);setMessages([]);setError('');}}><Avatar person={{id:t.userId,name:t.name,avatarUrl:t.avatarUrl}}/><span><strong>{t.name}</strong><small>{t.lastMessage}</small></span><time>{new Date(t.lastMessageAt).toLocaleDateString('ru-RU')}</time></button>)}{!threads.length&&<p className="muted messages-empty">Пока нет переписок. Найдите участника выше, чтобы начать общение.</p>}</div>
+        <div className="messages-thread-list">{threads.map(t=><button key={t.id} className={'messages-thread '+(active?.id===t.id?'active':'')} onClick={()=>{activeConversationId.current=t.id;setActive(t);setMessages([]);setError('');}}><Avatar person={{id:t.userId,name:t.name,avatarUrl:t.avatarUrl}}/><span><strong>{t.name}</strong><small>{t.lastMessage}</small></span><time>{new Date(t.lastMessageAt).toLocaleDateString('ru-RU')}</time></button>)}{!threads.length&&<p className="muted messages-empty">Пока нет переписок. Найдите участника выше, чтобы начать общение.</p>}</div>
       </aside>
       <section className="messages-chat">
-        {active?<><header className="messages-chat-head"><button className="messages-back" onClick={()=>{setActive(null);setMessages([]);}}>←</button><Avatar person={{id:active.userId,name:active.name,avatarUrl:active.avatarUrl}}/><strong>{active.name}</strong><Link href={'/u/'+active.userId}>Профиль</Link></header>
+        {active?<><header className="messages-chat-head"><button className="messages-back" onClick={()=>{activeConversationId.current=null;setActive(null);setMessages([]);}}>←</button><Avatar person={{id:active.userId,name:active.name,avatarUrl:active.avatarUrl}}/><strong>{active.name}</strong><Link href={'/u/'+active.userId}>Профиль</Link></header>
           <div className="messages-history">{messages.map(m=><article key={m.id} className={'message-bubble '+(m.mine?'mine':'')}><div>{m.content}</div>{m.sharedPage&&<Link className="message-shared-page" href={m.sharedPage.slug?'/'+m.sharedPage.slug:'/explore'}><strong>{m.sharedPage.title}</strong><small>{m.sharedPage.occasion} · Для {m.sharedPage.recipient_name}</small></Link>}<time>{new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!messages.length&&<p className="muted messages-empty">Напишите первое сообщение или поделитесь поздравлением.</p>}</div>
           {shareOpen&&<div className="messages-share-picker"><strong>Ваши опубликованные поздравления</strong>{pages.map(p=><button key={p.id} onClick={()=>void send('',p.id)} disabled={busy}><span>✳</span><span>{p.title}<small>{p.occasion} · Для {p.recipient_name}</small></span><b>Отправить</b></button>)}{!pages.length&&<p className="muted">Нет опубликованных поздравлений.</p>}</div>}
           <form className="messages-compose" onSubmit={e=>{e.preventDefault();void send(textValue);}}><button type="button" className="messages-attach" onClick={()=>void openShare()} aria-label="Поделиться поздравлением">＋</button><input value={textValue} onChange={e=>setTextValue(e.target.value)} maxLength={4000} placeholder="Напишите сообщение…" /><button type="submit" disabled={busy||!textValue.trim()}>Отправить</button></form>
