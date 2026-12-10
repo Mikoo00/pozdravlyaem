@@ -12,7 +12,6 @@ export async function GET(request:Request){
  if(type==='save'&&target!==user?.id&&!profile.saved_public)return NextResponse.json({items:[],private:true});
  if(type==='posts'){const {data:pages,error}=await supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id').eq('owner_id',target).eq('status','published').order('created_at',{ascending:false}).limit(100);if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:(pages||[]).map(page=>({id:page.id,created_at:page.created_at,pages:page})),private:false,savedPublic:Boolean(profile.saved_public)});}
  if(!user)return NextResponse.json({error:'Войдите, чтобы просмотреть эту вкладку.'},{status:401});
- if(!user)return NextResponse.json({error:'Войдите, чтобы просмотреть эту вкладку.'},{status:401});
  const {data,error}=await supabase.from('page_user_activity').select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id,status)').eq('user_id',target).eq('activity_type',type).eq('pages.status','published').order('created_at',{ascending:false}).limit(100);
  if(error)return NextResponse.json({error:'Не удалось загрузить публикации.'},{status:500});return NextResponse.json({items:data||[],private:false,savedPublic:Boolean(profile.saved_public)});
 }
