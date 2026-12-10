@@ -16,7 +16,8 @@ type Item = {
 export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
-  const [sort,setSort]=useState<'new'|'popular'>('new');
+  const [sort,setSort]=useState<'new'|'popular'|'following'>('new');
+  const [followingIds,setFollowingIds]=useState<string[]>(()=>members.filter(member=>member.following).map(member=>member.id));
   const [hasMore,setHasMore]=useState(initialHasMore);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
@@ -111,7 +112,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     observer.observe(node);return()=>observer.disconnect();
   },[hasMore,loadMore]);
 
-  const filtered=useMemo(()=>items.filter(p=>[p.title,p.occasion,p.recipientName,p.organizer].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>sort==='popular'?(b.likes-a.likes||b.views-a.views):new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()),[items,query,sort]);
+  const filtered=useMemo(()=>items.filter(p=>(sort!=='following'||followingIds.includes(p.ownerId))&&[p.title,p.occasion,p.recipientName,p.organizer].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>sort==='popular'?(b.likes-a.likes||b.views-a.views):new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()),[items,query,sort,followingIds]);
 
   function toggleSaved(id:string) {
     setSaved(current=>{
@@ -149,7 +150,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
               <span className="social-story-ring">{member.avatarUrl?<img src={member.avatarUrl} alt=""/>:<span>{member.name.slice(0,1).toUpperCase()}</span>}</span>
               <small>{member.name}</small>
             </Link>
-            <FollowButton targetUserId={member.id} isAuthenticated={isAuthenticated} initialFollowing={member.following} initialFollowers={member.followers} compact/>
+            <FollowButton targetUserId={member.id} isAuthenticated={isAuthenticated} initialFollowing={member.following} initialFollowers={member.followers} compact onChange={next=>setFollowingIds(current=>next?[...new Set([...current,member.id])]:current.filter(id=>id!==member.id))}/>
           </article>) : <p className="social-members-empty">Пока нет других участников. Пригласите друзей в WWishes!</p>}
         </div>
       </section>
@@ -160,7 +161,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           <Link className="button primary compact" href={isAuthenticated?'/dashboard':'/login'}>＋ Создать</Link>
         </div>
         {searchOpen&&<div id="feed-search" className="social-search social-search-expanded"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов" aria-label="Поиск публикаций и авторов"/><button type="button" onClick={()=>{setSearchOpen(false);setQuery('');}} aria-label="Закрыть поиск">×</button></div>}
-        <div className="social-feed-filters"><button className={sort==='new'?'selected':''} onClick={()=>setSort('new')}>Для вас · новые</button><button className={sort==='popular'?'selected':''} onClick={()=>setSort('popular')}>Популярные</button><span>{items.length}{hasMore?'+':''} публикаций</span></div>
+        <div className="social-feed-filters"><button className={sort==='new'?'selected':''} onClick={()=>setSort('new')}>Для вас · новые</button><button className={sort==='popular'?'selected':''} onClick={()=>setSort('popular')}>Популярные</button>{isAuthenticated&&<button className={sort==='following'?'selected':''} onClick={()=>setSort('following')}>Подписки</button>}<span>{sort==='following'?filtered.length:items.length}{sort==='following'||hasMore?'+':''} публикаций</span></div>
 
         {filtered.length ? <div className="social-post-list">{filtered.map(post=><article className="social-post" key={post.id}>
           <div className="social-post-author">
@@ -185,7 +186,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           </div>
           <div className="social-post-caption"><Link href={'/'+post.slug}><strong>{post.title}</strong></Link> · {post.occasion}. Поздравление для {post.recipientName}.</div>
           <div className="social-post-bottom"><Link href={'/'+post.slug}>Открыть публикацию и комментарии</Link><span>◉ {post.views} просмотров</span></div>
-        </article>)}</div> : <div className="empty-state"><span>✳</span><h3>{items.length?'Ничего не найдено':'Пока нет публикаций'}</h3><p>{items.length?'Попробуйте изменить поисковый запрос.':'Публичные поздравления появятся здесь, когда авторы поделятся ими с сообществом.'}</p>{query&&<button className="button secondary" onClick={()=>setQuery('')}>Сбросить поиск</button>}</div>}
+        </article>)}</div> : <div className="empty-state"><span>✳</span><h3>{sort==='following'&&!followingIds.length?'Вы пока ни на кого не подписаны':items.length?'Ничего не найдено':'Пока нет публикаций'}</h3><p>{sort==='following'&&!followingIds.length?'Подпишитесь на участников выше — их публикации появятся в этой ленте.':items.length?'Попробуйте изменить поисковый запрос.':'Публичные поздравления появятся здесь, когда авторы поделятся ими с сообществом.'}</p>{query&&<button className="button secondary" onClick={()=>setQuery('')}>Сбросить поиск</button>}</div>}
 
         {hasMore&&<div ref={sentinel} className="feed-sentinel" aria-hidden="true"/>}
         {loading&&<p className="feed-status" role="status">Загружаю публикации…</p>}
