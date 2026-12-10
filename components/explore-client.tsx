@@ -193,7 +193,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
           <div className="social-post-author">
             <Link href={'/u/'+post.ownerId} className="social-post-avatar">{post.avatarUrl?<img src={post.avatarUrl} alt=""/>:<span>{post.organizer.slice(0,1).toUpperCase()}</span>}</Link>
             <div className="social-post-author-copy"><Link href={'/u/'+post.ownerId}><strong>{post.organizer}</strong></Link><small>{post.occasion} · {new Date(post.createdAt).toLocaleDateString('ru-RU')}</small></div>
-            <Link className="social-more" href={'/u/'+post.ownerId} aria-label="Открыть профиль автора">•••</Link>
           </div>
           <Link href={'/'+post.slug} className={'social-post-media'+(post.coverUrl?' has-cover':'')}>
             {post.coverUrl&&<img className="social-post-cover" src={post.coverUrl} alt={'Обложка публикации: '+post.title} loading="lazy" decoding="async"/>}
@@ -212,7 +211,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
             <button className={saved.includes(post.id)?'saved':''} onClick={()=>toggleSaved(post.id)} title={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'} aria-label={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.8a1 1 0 0 1 1-1Z"/></svg></button>
           </div>
           <div className="social-post-caption"><Link href={'/'+post.slug}><strong>{post.title}</strong></Link> · {post.occasion}. Поздравление для {post.recipientName}.</div>
-          <div className="social-post-bottom"><Link href={'/'+post.slug}>Открыть публикацию и комментарии</Link><span>◉ {post.views} просмотров</span></div>
+          <div className="social-post-bottom"><span>◉ {post.views} просмотров</span></div>
         </article>)}</div> : <div className="empty-state"><span>✳</span><h3>{sort==='following'&&!followingIds.length?'Вы пока ни на кого не подписаны':items.length?'Ничего не найдено':'Пока нет публикаций'}</h3><p>{sort==='following'&&!followingIds.length?'Подпишитесь на участников выше — их публикации появятся в этой ленте.':items.length?'Попробуйте изменить поисковый запрос.':'Публичные поздравления появятся здесь, когда авторы поделятся ими с сообществом.'}</p>{query&&<button className="button secondary" onClick={()=>setQuery('')}>Сбросить поиск</button>}</div>}
 
         {hasMore&&<div ref={sentinel} className="feed-sentinel" aria-hidden="true"/>}
