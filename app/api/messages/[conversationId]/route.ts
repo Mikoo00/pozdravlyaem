@@ -6,11 +6,22 @@ export async function GET(request: Request, context: { params: Promise<{ convers
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Требуется вход.' }, { status: 401 });
   const { conversationId } = await context.params;
-  const { data, error } = await supabase.from('messages')
-    .select('id,sender_id,content,shared_page_id,created_at').eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true }).limit(300);
+  const after = new URL(request.url).searchParams.get('after');
+  const validAfter = after && !Number.isNaN(Date.parse(after)) ? new Date(after).toISOString() : null;
+  let query = supabase.from('messages')
+    .select('id,sender_id,content,shared_page_id,created_at')
+    .eq('conversation_id', conversationId);
+  if (validAfter) {
+    query = query.gte('created_at', validAfter).order('created_at', { ascending: true }).limit(100);
+  } else {
+    query = query.order('created_at', { ascending: false }).limit(100);
+  }
+  const { data: rows, error } = await query;
   if (error) return NextResponse.json({ error: 'Не удалось загрузить сообщения.' }, { status: 403 });
-  const pageIds = [...new Set((data ?? []).flatMap(m => m.shared_page_id ? [m.shared_page_id] : []))];
+  // Initial loads fetch the newest page; reverse it for chronological rendering.
+  // Incremental loads use an inclusive timestamp cursor and are deduplicated by the client.
+  const data = validAfter ? (rows ?? []) : (rows ?? []).reverse();
+  const pageIds = [...new Set(data.flatMap(m => m.shared_page_id ? [m.shared_page_id] : []))];
   const { data: pages } = pageIds.length ? await supabase.from('pages')
     .select('id,slug,title,occasion,recipient_name,cover_path').in('id', pageIds) : { data: [] };
   const pageMap = new Map((pages ?? []).map(p => [p.id, p]));
