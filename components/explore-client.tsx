@@ -139,11 +139,11 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   const filtered=useMemo(()=>items.filter(p=>(sort!=='following'||followingIds.includes(p.ownerId))&&[p.title,p.occasion,p.recipientName,p.organizer].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>sort==='popular'?(b.likes-a.likes||b.views-a.views):new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()),[items,query,sort,followingIds]);
 
-  function toggleSaved(id:string) {
-    setSaved(current=>{
-      const next=current.includes(id)?current.filter(value=>value!==id):[...current,id];
-      localStorage.setItem('wwishes_saved_posts',JSON.stringify(next));return next;
-    });
+  async function toggleSaved(id:string) {
+    const active=saved.includes(id);
+    const next=active?saved.filter(value=>value!==id):[...saved,id];
+    setSaved(next);localStorage.setItem('wwishes_saved_posts',JSON.stringify(next));
+    if(isAuthenticated){try{await fetch('/api/profile/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',pageId:id,active:!active})});}catch{setError('Не удалось синхронизировать избранное.');}}
   }
 
   async function sharePost(item:Item) {
