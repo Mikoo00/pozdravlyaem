@@ -31,7 +31,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [commentsLoading,setCommentsLoading]=useState(false);
   const [commentSending,setCommentSending]=useState(false);
   const [commentError,setCommentError]=useState('');
-  const [commentsExpanded,setCommentsExpanded]=useState(false);
   const commentsListRef=useRef<HTMLDivElement|null>(null);
   const sentinel=useRef<HTMLDivElement|null>(null);
   const searchRef=useRef<HTMLInputElement|null>(null);
@@ -192,9 +191,9 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     </main>
 
     {commentsPost&&typeof document!=="undefined"&&createPortal(<div className="comments-sheet-backdrop" role="presentation" onClick={()=>setCommentsPost(null)}>
-      <section className={"comments-sheet"+(commentsExpanded?" expanded":"")} role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
+      <section className="comments-sheet" role="dialog" aria-modal="true" aria-labelledby="comments-title" onClick={e=>e.stopPropagation()}>
         <div className="comments-sheet-handle" aria-hidden="true"><span/></div>
-        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><div className="comments-sheet-actions"><button type="button" onClick={()=>setCommentsExpanded(v=>!v)} aria-label={commentsExpanded?"Свернуть панель":"Развернуть панель"}>{commentsExpanded?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>}</button><button type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии">×</button></div></header>
+        <header className="comments-sheet-head"><h2 id="comments-title">Комментарии</h2><button className="comments-close-button" type="button" onClick={()=>setCommentsPost(null)} aria-label="Закрыть комментарии"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
         <div ref={commentsListRef} className="comments-sheet-list" aria-live="polite">
           {commentsLoading?<div className="comments-sheet-skeleton"><i/><i/><i/><i/></div>:comments.filter(c=>!c.parent_wish_id).length?comments.filter(c=>!c.parent_wish_id).map(comment=>{
             const replies=comments.filter(c=>c.parent_wish_id===comment.id);
