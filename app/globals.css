@@ -674,3 +674,20 @@ body{font-size:16px;line-height:1.55}
 @media(max-width:700px){.messages-shell{padding:14px 10px 90px}.messages-layout{grid-template-columns:1fr;height:calc(100dvh - 180px);min-height:420px}.messages-threads{border-right:0}.messages-layout:has(.messages-chat-head) .messages-threads{display:none}.messages-chat-head .messages-back{display:block}.messages-header nav{gap:12px}.messages-thread time{display:none}.message-bubble{max-width:88%}}
 
 .tagged-recipient{display:inline-flex;align-items:center;margin-top:8px;padding:7px 12px;border:1px solid #ffffff55;border-radius:20px;background:#ffffff20;color:inherit;font-size:12px;font-weight:700;text-decoration:none;backdrop-filter:blur(8px)}
+
+
+/* PWA install invitation and browser-specific installation help */
+.pwa-install-banner{position:fixed;z-index:95;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:11px;padding:12px 13px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 12px 40px #17251a26}
+.pwa-install-mark{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:var(--soft);color:var(--green);font-size:23px}
+.pwa-install-copy{display:grid;gap:3px;min-width:0;flex:1}
+.pwa-install-copy strong{font-size:13px;color:var(--ink)}
+.pwa-install-copy small{font-size:11px;line-height:1.35;color:var(--muted)}
+.pwa-install-action{flex:0 0 auto;padding:10px 13px;border:0;border-radius:10px;background:var(--green);color:white;font-size:12px;font-weight:750}
+.pwa-install-close,.pwa-help-close{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:21px}
+.pwa-help-backdrop{position:fixed;z-index:120;inset:0;display:grid;place-items:center;padding:18px;background:#171a1780}
+.pwa-help-card{position:relative;width:min(440px,100%);padding:26px 24px 22px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 20px 70px #0003;color:var(--ink)}
+.pwa-help-card h2{margin:0 32px 16px 0;font:700 23px 'Playfair Display',serif}
+.pwa-help-card ol{padding-left:22px;margin:0;display:grid;gap:12px;font-size:14px;line-height:1.55}
+.pwa-help-card p{margin:17px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.pwa-help-card .pwa-help-close{position:absolute;right:12px;top:12px}
+@media(max-width:430px){.pwa-install-banner{gap:8px;padding:10px}.pwa-install-mark{width:33px;height:33px;flex-basis:33px}.pwa-install-copy strong{font-size:12px}.pwa-install-copy small{font-size:10px}.pwa-install-action{padding:9px 10px;font-size:11px}}
