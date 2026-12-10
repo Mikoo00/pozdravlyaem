@@ -34,5 +34,6 @@ export default async function ProfilePage(){
    <Link className="button primary compact" href="/profile/edit">Редактировать профиль</Link>
   </section>
   <section className="own-follow-stats"><div><strong>{followers??0}</strong><span>Подписчиков</span></div><div><strong>{following??0}</strong><span>Подписок</span></div><Link className="button secondary compact" href={'/u/'+user.id}>Открыть публичный профиль</Link></section>
-  <ProfileActivityTabs userId={user.id} isOwner savedPublic={Boolean(profile?.saved_public)}/>\n </main>;
+  <ProfileActivityTabs userId={user.id} isOwner savedPublic={Boolean(profile?.saved_public)}/>
+ </main>;
 }
