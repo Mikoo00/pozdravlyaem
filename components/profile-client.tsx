@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
 export default function ProfileClient({email,userId,initialName,initialBio,initialAvatar,initialAvatarPath}:{email:string;userId:string;initialName:string;initialBio:string;initialAvatar:string|null;initialAvatarPath:string|null}) {
