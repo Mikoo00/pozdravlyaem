@@ -37,6 +37,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [commentSending,setCommentSending]=useState(false);
   const [commentError,setCommentError]=useState('');
   const commentsListRef=useRef<HTMLDivElement|null>(null);
+  const requestedLikeIds=useRef(new Set<string>());
   const sentinel=useRef<HTMLDivElement|null>(null);
   const searchRef=useRef<HTMLInputElement|null>(null);
 
@@ -61,11 +62,32 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   },[]);
 
   useEffect(()=>{
-    let active=true;
-    Promise.all(items.filter(item=>item.slug).map(async item=>{
-      try{const r=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'state'})});const d=await r.json();if(active&&r.ok){setLikedById(v=>({...v,[item.id]:Boolean(d.liked)}));setLikesById(v=>({...v,[item.id]:Number(d.likes)||0}));}}catch{}
-    }));
-    return()=>{active=false;};
+    const pending=items.filter(item=>item.slug&&!requestedLikeIds.current.has(item.id));
+    if(!pending.length)return;
+    pending.forEach(item=>requestedLikeIds.current.add(item.id));
+    let cursor=0;
+    const likeStates:Record<string,boolean>={};
+    const likeCounts:Record<string,number>={};
+    const workers=Array.from({length:Math.min(4,pending.length)},async()=>{
+      while(cursor<pending.length){
+        const item=pending[cursor++];
+        try{
+          const response=await fetch('/api/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:item.slug,action:'state'})});
+          const data=await response.json();
+          if(!response.ok)throw new Error('Не удалось получить состояние отметки.');
+          likeStates[item.id]=Boolean(data.liked);
+          likeCounts[item.id]=Number(data.likes)||0;
+        }catch{
+          requestedLikeIds.current.delete(item.id);
+        }
+      }
+    });
+    void Promise.all(workers).then(()=>{
+      if(Object.keys(likeStates).length){
+        setLikedById(current=>({...current,...likeStates}));
+        setLikesById(current=>({...current,...likeCounts}));
+      }
+    });
   },[items]);
 
   async function toggleLike(item:Item){
