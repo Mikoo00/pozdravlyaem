@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 type Person = { id: string; name: string; avatarUrl: string | null };
@@ -18,10 +18,54 @@ export default function MessagesClient() {
   const [shareOpen,setShareOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  const loadThreads=useCallback(async()=>{try{const r=await fetch('/api/messages/conversations',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error);setThreads(d.conversations||[]);}catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить переписки.');}},[]);
-  const loadMessages=useCallback(async(id:string)=>{try{const r=await fetch('/api/messages/'+id,{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error);setMessages(d.messages||[]);}catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить сообщения.');}},[]);
-  useEffect(()=>{void loadThreads();const timer=window.setInterval(()=>void loadThreads(),10000);return()=>window.clearInterval(timer);},[loadThreads]);
-  useEffect(()=>{if(!active)return;void loadMessages(active.id);const timer=window.setInterval(()=>void loadMessages(active.id),5000);return()=>window.clearInterval(timer);},[active,loadMessages]);
+  const threadsRequest=useRef(false);
+  const messageRequests=useRef(new Set<string>());
+  const loadThreads=useCallback(async()=>{
+    if(threadsRequest.current)return;
+    threadsRequest.current=true;
+    try{
+      const response=await fetch('/api/messages/conversations',{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error);
+      const next=(data.conversations||[]) as Thread[];
+      setThreads(current=>current.length===next.length&&current.every((thread,index)=>{
+        const candidate=next[index];
+        return thread.id===candidate.id&&thread.lastMessage===candidate.lastMessage&&thread.lastMessageAt===candidate.lastMessageAt&&thread.name===candidate.name;
+      })?current:next);
+    }catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить переписки.');}
+    finally{threadsRequest.current=false;}
+  },[]);
+  const loadMessages=useCallback(async(id:string)=>{
+    if(messageRequests.current.has(id))return;
+    messageRequests.current.add(id);
+    try{
+      const response=await fetch('/api/messages/'+id,{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error);
+      const next=(data.messages||[]) as Message[];
+      setMessages(current=>current.length===next.length&&current.every((message,index)=>{
+        const candidate=next[index];
+        return message.id===candidate.id&&message.content===candidate.content&&message.shared_page_id===candidate.shared_page_id&&message.created_at===candidate.created_at;
+      })?current:next);
+    }catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить сообщения.');}
+    finally{messageRequests.current.delete(id);}
+  },[]);
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible')void loadThreads();};
+    refresh();
+    const timer=window.setInterval(refresh,15000);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+  },[loadThreads]);
+  useEffect(()=>{
+    if(!active)return;
+    const conversationId=active.id;
+    const refresh=()=>{if(document.visibilityState==='visible')void loadMessages(conversationId);};
+    refresh();
+    const timer=window.setInterval(refresh,5000);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+  },[active?.id,loadMessages]);
   useEffect(()=>{let alive=true;if(query.trim().length<2){setPeople([]);return;}const timer=window.setTimeout(async()=>{try{const r=await fetch('/api/users/search?q='+encodeURIComponent(query));const d=await r.json();if(alive&&r.ok)setPeople(d.users||[]);}catch{if(alive)setPeople([]);}},250);return()=>{alive=false;window.clearTimeout(timer);};},[query]);
   async function startChat(person:Person){setBusy(true);setError('');try{const r=await fetch('/api/messages/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipientId:person.id})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadThreads();const thread:Thread={id:d.conversationId,userId:person.id,name:person.name,avatarUrl:person.avatarUrl,lastMessage:'Начните общение',lastMessageAt:new Date().toISOString()};setActive(thread);setMessages([]);setQuery('');setPeople([]);}catch(e){setError(e instanceof Error?e.message:'Не удалось открыть чат.');}finally{setBusy(false);}}
   async function send(content:string,sharedPageId?:string){if(!active||busy)return;setBusy(true);setError('');try{const r=await fetch('/api/messages/'+active.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,sharedPageId})});const d=await r.json();if(!r.ok)throw new Error(d.error);setTextValue('');setShareOpen(false);await loadMessages(active.id);await loadThreads();}catch(e){setError(e instanceof Error?e.message:'Не удалось отправить сообщение.');}finally{setBusy(false);}}
