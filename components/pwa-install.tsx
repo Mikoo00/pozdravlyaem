@@ -7,9 +7,6 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 };
 
-const DISMISS_KEY = 'wwishes_install_dismissed_until';
-const DISMISS_DAYS = 7;
-
 export default function PwaInstall() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -36,13 +33,6 @@ export default function PwaInstall() {
     setIsIos(apple);
     setIsAndroid(android);
 
-    // Old builds stored a permanent "1" value. Ignore it so the install
-    // invitation can return after this upgrade instead of staying hidden forever.
-    try {
-      const dismissedUntil = Number(localStorage.getItem(DISMISS_KEY) || 0);
-      if (dismissedUntil > Date.now()) return;
-    } catch { /* Storage may be unavailable in private mode. */ }
-
     // Always provide a manual install path on mobile, even when the browser
     // does not dispatch beforeinstallprompt (or has already consumed it).
     if (mounted && (apple || android)) setVisible(true);
@@ -58,7 +48,6 @@ export default function PwaInstall() {
       setVisible(false);
       setShowHelp(false);
       setInstallEvent(null);
-      try { localStorage.removeItem(DISMISS_KEY); } catch { /* Ignore unavailable storage. */ }
     };
 
     window.addEventListener('beforeinstallprompt', handleInstallAvailable);
@@ -92,9 +81,6 @@ export default function PwaInstall() {
   function dismiss() {
     setVisible(false);
     setShowHelp(false);
-    try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_DAYS * 24 * 60 * 60 * 1000));
-    } catch { /* Ignore unavailable storage. */ }
   }
 
   if (!visible) return null;
