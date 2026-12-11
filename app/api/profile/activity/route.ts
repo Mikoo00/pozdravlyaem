@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   if (type === 'posts') {
     const { data: pages, error } = await supabase
       .from('pages')
-      .select('id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id')
+      .select('id,slug,title,occasion,recipient_name,cover_path,media_path,media_type,created_at,owner_id')
       .eq('owner_id', targetUserId)
       .eq('status', 'published')
       .order('created_at', { ascending: false })
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
       items: (pages || []).map((page) => ({
         id: page.id,
         created_at: page.created_at,
-        pages: { ...page, cover_url: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null },
+        pages: { ...page, cover_url: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null, media_url: page.media_path ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl : null },
       })),
       private: false,
       savedPublic: Boolean(profile.saved_public),
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase
     .from('page_user_activity')
-    .select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,created_at,owner_id,status)')
+    .select('id,created_at,pages!inner(id,slug,title,occasion,recipient_name,cover_path,media_path,media_type,created_at,owner_id,status)')
     .eq('user_id', targetUserId)
     .eq('activity_type', type)
     .eq('pages.status', 'published')
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.json({ error: 'Не удалось загрузить публикации.' }, { status: 500 });
   }
-  type PageWithCover = { cover_path: string | null; [key: string]: unknown };
+  type PageWithCover = { cover_path: string | null; media_path?: string | null; [key: string]: unknown };
   type ActivityResult = { id: string; created_at: string; pages: PageWithCover | PageWithCover[] | null };
   const activityRows = (data || []) as unknown as ActivityResult[];
   const items = activityRows.map((row) => {
@@ -86,6 +86,9 @@ export async function GET(request: Request) {
       ...page,
       cover_url: page.cover_path
         ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl
+        : null,
+      media_url: page.media_path
+        ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl
         : null,
     });
     return {
