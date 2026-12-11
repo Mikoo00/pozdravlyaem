@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 
 const activitySchema = z.object({
-  action: z.enum(['like', 'save', 'repost', 'privacy']),
+  action: z.enum(['like', 'save', 'privacy']),
   pageId: z.string().uuid().optional(),
   enabled: z.boolean().optional(),
   active: z.boolean().optional(),
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (!targetUserId) {
     return NextResponse.json({ error: 'Профиль не найден.' }, { status: 404 });
   }
-  if (!['posts', 'like', 'save', 'repost'].includes(type)) {
+  if (!['posts', 'like', 'save'].includes(type)) {
     return NextResponse.json({ error: 'Неизвестная вкладка.' }, { status: 400 });
   }
   if (!user && type !== 'posts') {
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
       items: (pages || []).map((page) => ({
         id: page.id,
         created_at: page.created_at,
-        pages: page,
+        pages: { ...page, cover_url: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null },
       })),
       private: false,
       savedPublic: Boolean(profile.saved_public),
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Не удалось загрузить публикации.' }, { status: 500 });
   }
   return NextResponse.json({
-    items: data || [],
+    items: (data || []).map((row) => ({ ...row, pages: Array.isArray(row.pages) ? row.pages.map((page) => ({ ...page, cover_url: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null })) : row.pages ? { ...row.pages, cover_url: row.pages.cover_path ? supabase.storage.from('covers').getPublicUrl(row.pages.cover_path).data.publicUrl : null } : null })),
     private: false,
     savedPublic: Boolean(profile.saved_public),
   });
