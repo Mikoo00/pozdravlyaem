@@ -173,6 +173,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     </aside>
 
     <main className="social-main">
+      {reportMessage&&<p className="messages-error" role="status">{reportMessage}</p>}
       <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>{isAuthenticated&&<NotificationsBell />}<Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
 
       <section className="social-stories" aria-label="Рекомендованные аккаунты сообщества">
