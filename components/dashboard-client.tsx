@@ -42,6 +42,9 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
   useEffect(() => () => {
+    if (backgroundPreview) URL.revokeObjectURL(backgroundPreview);
+  }, [backgroundPreview]);
+  useEffect(() => () => {
     if (mediaPreview) URL.revokeObjectURL(mediaPreview);
   }, [mediaPreview]);
   const filtered = useMemo(() => pages.filter(p => filter === 'all' || p.status === filter), [pages, filter]);
