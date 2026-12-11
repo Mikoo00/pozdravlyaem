@@ -817,3 +817,67 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .profile-activity-tabs button svg{width:20px;height:20px;flex-basis:20px}
 }
 @media(prefers-reduced-motion:reduce){.profile-activity-tabs button{transition:none}}
+
+
+/* Greeting design editor */
+.greeting-design-editor {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line, #e6e1d5);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface, #fff) 88%, #edf3ed);
+}
+.greeting-design-editor h3 { margin: 0; font-size: 1.05rem; }
+.design-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.design-controls label { display: grid; gap: 7px; min-width: 0; }
+.design-controls input[type="color"] {
+  width: 100%; min-height: 44px; padding: 4px;
+  border: 1px solid var(--line, #e6e1d5); border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.greeting-design-editor .preview-wrap img { max-height: 220px; object-fit: cover; }
+.public-hero { position: relative; overflow: hidden; background-size: cover; background-position: center; isolation: isolate; }
+.public-hero-animation {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: -1; pointer-events: none;
+}
+.public-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, #17251a12, #17251a72);
+}
+.public-hero-content { position: relative; z-index: 2; }
+.greeting-font-serif { font-family: Georgia, "Times New Roman", serif; }
+.greeting-font-sans { font-family: Inter, Arial, sans-serif; }
+.greeting-font-rounded { font-family: "Trebuchet MS", Arial, sans-serif; }
+.greeting-font-elegant { font-family: "Palatino Linotype", Palatino, Georgia, serif; }
+.celebration-particles { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.celebration-particles span {
+  position: absolute; left: calc((var(--particle-index) * 5.7%) + 2%);
+  top: -12%; width: 9px; height: 14px; opacity: .8;
+  animation: greeting-fall 6s linear infinite;
+  animation-delay: calc(var(--particle-index) * -.37s);
+}
+.celebration-effect-confetti .celebration-particles span { background: hsl(calc(var(--particle-index) * 29), 65%, 68%); border-radius: 2px; transform: rotate(25deg); }
+.celebration-effect-fireworks .celebration-particles span,
+.celebration-effect-sparkles .celebration-particles span { width: 7px; height: 7px; background: #ffe6a4; border-radius: 50%; box-shadow: 0 0 14px #ffe6a4; animation-name: greeting-twinkle; }
+.celebration-effect-hearts .celebration-particles span { width: 13px; height: 13px; background: #e88b9b; transform: rotate(45deg); }
+.celebration-effect-hearts .celebration-particles span::after,
+.celebration-effect-hearts .celebration-particles span::before { content: ""; position: absolute; width: 13px; height: 13px; background: inherit; border-radius: 50%; }
+.celebration-effect-hearts .celebration-particles span::before { top: -7px; }
+.celebration-effect-hearts .celebration-particles span::after { left: -7px; }
+.celebration-effect-petals .celebration-particles span { background: #e9a6b6; border-radius: 100% 0 100% 0; }
+.celebration-effect-snow .celebration-particles span { width: 7px; height: 7px; background: #fff; border-radius: 50%; box-shadow: 0 0 8px #fff; }
+@keyframes greeting-fall { to { transform: translate3d(22px, 115vh, 0) rotate(360deg); } }
+@keyframes greeting-twinkle { 0%,100% { opacity: .15; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.7); } }
+@media (max-width: 560px) {
+  .design-controls { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .greeting-design-editor { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebration-particles span { animation: none !important; opacity: .35; }
+}
