@@ -24,6 +24,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [error,setError]=useState('');
   const [saved,setSaved]=useState<string[]>([]);
   const [shareMessage,setShareMessage]=useState('');
+  const [reportMessage,setReportMessage]=useState('');
   const [searchOpen,setSearchOpen]=useState(false);
   const [likedById,setLikedById]=useState<Record<string,boolean>>({});
   const [likesById,setLikesById]=useState<Record<string,number>>({});
@@ -146,6 +147,12 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     if(isAuthenticated){try{await fetch('/api/profile/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',pageId:id,active:!active})});}catch{setError('Не удалось синхронизировать избранное.');}}
   }
 
+  async function reportPost(item:Item) {
+    if(!isAuthenticated){setReportMessage('Войдите, чтобы пожаловаться на публикацию.');return;}
+    const details=window.prompt('Опишите, что именно нарушает правила сообщества (необязательно):')||'';
+    try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:item.ownerId,pageId:item.id,reason:'other',details})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу.');setReportMessage('Жалоба отправлена модератору.');window.setTimeout(()=>setReportMessage(''),3000);}catch(e){setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+  }
+
   async function sharePost(item:Item) {
     const url=window.location.origin+'/'+item.slug;
     try {
@@ -210,7 +217,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
             <button className={saved.includes(post.id)?'saved':''} onClick={()=>toggleSaved(post.id)} title={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'} aria-label={saved.includes(post.id)?'Убрать из сохранённого':'Сохранить публикацию'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.8a1 1 0 0 1 1-1Z"/></svg></button>
           </div>
           <div className="social-post-caption"><Link href={'/'+post.slug}><strong>{post.title}</strong></Link> · {post.occasion}. Поздравление для {post.recipientName}.</div>
-          <div className="social-post-bottom"><span>◉ {post.views} просмотров</span></div>
+          <div className="social-post-bottom"><span>◉ {post.views} просмотров</span><button type="button" className="text-button" onClick={()=>void reportPost(post)}>Пожаловаться</button></div>
         </article>)}</div> : <div className="empty-state"><span>✳</span><h3>{sort==='following'&&!followingIds.length?'Вы пока ни на кого не подписаны':items.length?'Ничего не найдено':'Пока нет публикаций'}</h3><p>{sort==='following'&&!followingIds.length?'Подпишитесь на участников выше — их публикации появятся в этой ленте.':items.length?'Попробуйте изменить поисковый запрос.':'Публичные поздравления появятся здесь, когда авторы поделятся ими с сообществом.'}</p>{query&&<button className="button secondary" onClick={()=>setQuery('')}>Сбросить поиск</button>}</div>}
 
         {hasMore&&<div ref={sentinel} className="feed-sentinel" aria-hidden="true"/>}
