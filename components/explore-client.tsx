@@ -11,7 +11,7 @@ type Member = {id:string;name:string;avatarUrl:string|null;followers:number;foll
 
 type Item = {
   id:string; slug:string|null; ownerId:string; title:string; occasion:string; recipientName:string;
-  coverUrl:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
+  coverUrl:string|null; mediaUrl:string|null; mediaType:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
 export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
@@ -195,8 +195,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
             <div className="social-post-author-copy"><Link href={'/u/'+post.ownerId}><strong>{post.organizer}</strong></Link><small>{post.occasion} · {new Date(post.createdAt).toLocaleDateString('ru-RU')}</small></div>
           </div>
           <Link href={'/'+post.slug} className={'social-post-media'+(post.coverUrl?' has-cover':'')}>
-            {post.coverUrl&&<img className="social-post-cover" src={post.coverUrl} alt={'Обложка публикации: '+post.title} loading="lazy" decoding="async"/>}
-            {!post.coverUrl&&<span className="social-post-decoration">✳</span>}
+            {post.mediaUrl && post.mediaType==='image/gif' ? <img className="social-post-cover" src={post.mediaUrl} alt={'Анимированная обложка: '+post.title} loading="lazy" decoding="async"/> : post.mediaUrl && post.mediaType?.startsWith('video/') ? <video className="social-post-cover" src={post.mediaUrl} autoPlay muted loop playsInline preload="metadata" aria-label={'Анимированная обложка: '+post.title}/> : post.coverUrl ? <img className="social-post-cover" src={post.coverUrl} alt={'Обложка публикации: '+post.title} loading="lazy" decoding="async"/> : <span className="social-post-decoration">✳</span>}
             <span className="social-post-media-title">{post.title}</span>
             <span className="social-post-media-recipient">Для {post.recipientName}</span>
           </Link>
