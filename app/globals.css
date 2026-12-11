@@ -799,3 +799,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .profile-privacy-setting h2{margin:0 0 12px}
 .profile-privacy-setting label{display:flex;align-items:center;gap:10px;font-size:14px}
 @media(max-width:520px){.profile-activity-tabs button{flex-direction:column;gap:3px;min-height:62px;font-size:18px}.profile-activity-tabs button span{font-size:10px}.profile-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact, consistent profile navigation tabs */
+.profile-activity{margin:24px 0 90px;border-top:1px solid var(--line)}
+.profile-activity-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 0 0;border-bottom:1px solid var(--line)}
+.profile-activity-tabs button{min-width:0;min-height:66px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;padding:10px 6px;border:0;border-bottom:2px solid transparent;border-radius:10px 10px 0 0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.profile-activity-tabs button svg{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.profile-activity-tabs button.active{border-bottom-color:var(--green);background:var(--soft);color:var(--green)}
+.profile-activity-tabs button:focus-visible{outline:2px solid #7e9c82;outline-offset:-3px}
+.profile-activity-cover{position:relative;overflow:hidden}
+.profile-activity-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-activity-cover>span{display:grid;place-items:center;width:100%;height:100%;font-size:20px;letter-spacing:1px}
+@media(max-width:520px){
+ .profile-activity-tabs{gap:2px}
+ .profile-activity-tabs button{min-height:58px;flex-direction:column;gap:4px;padding:7px 3px;font-size:11px;white-space:normal}
+ .profile-activity-tabs button svg{width:20px;height:20px;flex-basis:20px}
+}
+@media(prefers-reduced-motion:reduce){.profile-activity-tabs button{transition:none}}
