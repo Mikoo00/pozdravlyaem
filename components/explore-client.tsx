@@ -149,8 +149,12 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function reportPost(item:Item) {
     if(!isAuthenticated){setReportMessage('Войдите, чтобы пожаловаться на публикацию.');return;}
-    const details=window.prompt('Опишите, что именно нарушает правила сообщества (необязательно):')||'';
-    try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:item.ownerId,pageId:item.id,reason:'other',details})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу.');setReportMessage('Жалоба отправлена модератору.');window.setTimeout(()=>setReportMessage(''),3000);}catch(e){setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+    const choice=window.prompt('Причина жалобы:\n1 — Оскорбления и травля\n2 — Ненависть и дискриминация\n3 — Эротический контент\n4 — Угрозы\n5 — Спам\n6 — Другое','1');
+    if(choice===null)return;
+    const reason=({'1':'harassment','2':'hate','3':'sexual_content','4':'threats','5':'spam','6':'other'} as Record<string,string>)[choice.trim()];
+    if(!reason){setReportMessage('Выберите причину от 1 до 6.');return;}
+    const details=window.prompt('Дополнительные сведения (необязательно):')||'';
+    try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:item.ownerId,pageId:item.id,reason,details})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу.');setReportMessage('Жалоба отправлена модератору.');window.setTimeout(()=>setReportMessage(''),3000);}catch(e){setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
   }
 
   async function sharePost(item:Item) {
