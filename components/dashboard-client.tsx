@@ -5,8 +5,8 @@ import { createClient } from '@/lib/supabase/client';
 import type { EventPage, Wish, PageStatus } from '@/lib/types';
 
 type Recipient = { id: string; name: string; avatarUrl: string | null };
-type Draft = { id?: string; recipient_user_id?: string | null; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; media_path: string | null; media_type: string | null };
-const emptyDraft: Draft = { recipient_user_id: null, occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, media_path: null, media_type: null };
+type Draft = { id?: string; recipient_user_id?: string | null; occasion: string; recipient_name: string; title: string; message: string; cover_path: string | null; background_path?: string | null; background_color: string; text_color: string; font_family: 'serif' | 'sans' | 'rounded' | 'elegant'; celebration_effect: 'none' | 'confetti' | 'fireworks' | 'hearts' | 'petals' | 'snow' | 'sparkles'; media_path: string | null; media_type: string | null };
+const emptyDraft: Draft = { recipient_user_id: null, occasion: 'День рождения', recipient_name: '', title: '', message: '', cover_path: null, background_path: null, background_color: '#f7f3e9', text_color: '#26352b', font_family: 'serif', celebration_effect: 'none', media_path: null, media_type: null };
 const emojis: Record<string, string> = {
   'День рождения':'🎂','Свадьба':'💍','Юбилей':'🌷','Новый год':'🎄','Рождество':'✨',
   'Пасха':'🐣','День святого Валентина':'❤️','23 февраля':'🎖️','8 марта':'🌷',
@@ -21,6 +21,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
   const [wishes, setWishes] = useState(initialWishes);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [file, setFile] = useState<File | null>(null);
+  const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
+  const [backgroundPreview, setBackgroundPreview] = useState('');
   const [preview, setPreview] = useState('');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState('');
@@ -72,8 +74,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
 
   function flash(message: string) { setToast(message); window.setTimeout(() => setToast(''), 3000); }
   function editPage(page?: EventPage) {
-    setDraft(page ? { id: page.id, recipient_user_id: page.recipient_user_id ?? null, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path, media_path: page.media_path, media_type: page.media_type } : emptyDraft);
-    setFile(null); setPreview(''); setMediaFile(null); setMediaPreview(''); setRecipientQuery(''); setRecipientResults([]); setEditing(true);
+    setDraft(page ? { id: page.id, recipient_user_id: page.recipient_user_id ?? null, occasion: page.occasion, recipient_name: page.recipient_name, title: page.title, message: page.message, cover_path: page.cover_path, media_path: page.media_path, media_type: page.media_type, background_path: page.background_path ?? null, background_color: page.background_color ?? '#f7f3e9', text_color: page.text_color ?? '#26352b', font_family: page.font_family ?? 'serif', celebration_effect: page.celebration_effect ?? 'none' } : emptyDraft);
+    setFile(null); setPreview(''); setBackgroundFile(null); setBackgroundPreview(''); setMediaFile(null); setMediaPreview(''); setRecipientQuery(''); setRecipientResults([]); setEditing(true);
   }
   function coverUrl(path: string | null) { return path ? supabase.storage.from('covers').getPublicUrl(path).data.publicUrl : ''; }
   function mediaUrl(path: string | null) { return path ? supabase.storage.from('media').getPublicUrl(path).data.publicUrl : ''; }
@@ -103,10 +105,10 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       flash('Выберите JPG, PNG или WebP размером до 5 МБ.'); return;
     }
-    if (mediaFile && (!['image/gif', 'video/mp4', 'video/webm'].includes(mediaFile.type) || mediaFile.size > 50 * 1024 * 1024)) { flash('Выберите GIF, MP4 или WebM размером до 50 МБ.'); return; }
+    if (backgroundFile && (!['image/jpeg', 'image/png', 'image/webp'].includes(backgroundFile.type) || backgroundFile.size > 5 * 1024 * 1024)) { flash('Фон: JPG, PNG или WebP размером до 5 МБ.'); return; }\n    if (mediaFile && (!['image/gif', 'video/mp4', 'video/webm'].includes(mediaFile.type) || mediaFile.size > 50 * 1024 * 1024)) { flash('Выберите GIF, MP4 или WebM размером до 50 МБ.'); return; }
     setBusy(true);
     let uploadedPath: string | null = null;
-    let uploadedMediaPath: string | null = null;
+    let uploadedMediaPath: string | null = null;\n    let uploadedBackgroundPath: string | null = null;
     try {
       let id = draft.id;
       if (!id) {
@@ -129,7 +131,7 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         coverPath = result.path;
         uploadedPath = result.path;
       }
-      let mediaPath = draft.media_path;
+      let backgroundPath = draft.background_path ?? null;\n      if (backgroundFile) {\n        const form = new FormData(); form.append('file', backgroundFile); form.append('pageId', id);\n        const response = await fetch('/api/covers', { method: 'POST', body: form });\n        const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Не удалось загрузить фон.');\n        backgroundPath = result.path; uploadedBackgroundPath = result.path;\n      }\n      let mediaPath = draft.media_path;
       let mediaType = draft.media_type;
       if (mediaFile) {
         const { data: { user } } = await supabase.auth.getUser();
@@ -142,12 +144,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       }
       const { error: updateError } = await supabase.from('pages').update({
         occasion: draft.occasion, recipient_name: draft.recipient_name.trim(), recipient_user_id: draft.recipient_user_id || null,
-        title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath, media_path: mediaPath, media_type: mediaType
+        title: draft.title.trim(), message: draft.message.trim(), cover_path: coverPath, background_path: backgroundPath, background_color: draft.background_color, text_color: draft.text_color, font_family: draft.font_family, celebration_effect: draft.celebration_effect, media_path: mediaPath, media_type: mediaType
       }).eq('id', id);
       if (updateError) throw updateError;
       if (draft.cover_path && draft.cover_path !== coverPath) await supabase.storage.from('covers').remove([draft.cover_path]);
-      if (draft.media_path && draft.media_path !== mediaPath) await supabase.storage.from('media').remove([draft.media_path]);
-      uploadedPath = null; uploadedMediaPath = null;
+      if (draft.media_path && draft.media_path !== mediaPath) await supabase.storage.from('media').remove([draft.media_path]);\n      if (draft.background_path && draft.background_path !== backgroundPath) await supabase.storage.from('covers').remove([draft.background_path]);
+      uploadedPath = null; uploadedMediaPath = null; uploadedBackgroundPath = null;
       if (publish) {
         const previous = pages.find(p => p.id === id);
         const slug = previous?.slug || crypto.randomUUID().replaceAll('-', '').slice(0, 14);
@@ -157,11 +159,11 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       const { data: updated, error: readError } = await supabase.from('pages').select('*').eq('id', id).single();
       if (readError) throw readError;
       setPages(prev => prev.some(p => p.id === id) ? prev.map(p => p.id === id ? updated : p) : [updated, ...prev]);
-      setEditing(false); setDraft(emptyDraft); setRecipientQuery(''); setRecipientResults([]); setFile(null); setPreview(''); setMediaFile(null); setMediaPreview('');
+      setEditing(false); setDraft(emptyDraft); setRecipientQuery(''); setRecipientResults([]); setFile(null); setPreview(''); setBackgroundFile(null); setBackgroundPreview(''); setMediaFile(null); setMediaPreview('');
       flash(publish ? 'Страница опубликована!' : 'Черновик сохранён.');
     } catch (error) {
       if (uploadedPath) await supabase.storage.from('covers').remove([uploadedPath]);
-      if (uploadedMediaPath) await supabase.storage.from('media').remove([uploadedMediaPath]);
+      if (uploadedMediaPath) await supabase.storage.from('media').remove([uploadedMediaPath]);\n      if (uploadedBackgroundPath) await supabase.storage.from('covers').remove([uploadedBackgroundPath]);
       flash(error instanceof Error ? error.message : 'Не удалось сохранить страницу.');
     } finally { setBusy(false); }
   }
