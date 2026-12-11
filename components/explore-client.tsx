@@ -151,7 +151,6 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     try {
       if(navigator.share) await navigator.share({title:item.title,text:'Посмотри это поздравление на WWishes',url});
       else { await navigator.clipboard.writeText(url);setShareMessage('Ссылка скопирована');window.setTimeout(()=>setShareMessage(''),2200); }
-      if(isAuthenticated) await fetch('/api/profile/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'repost',pageId:item.id,active:true})});
     } catch { /* Пользователь мог закрыть системное окно отправки. */ }
   }
 
