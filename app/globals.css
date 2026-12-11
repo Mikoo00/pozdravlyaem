@@ -887,3 +887,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .celebration-particles span { animation: none !important; opacity: .35; }
 }
+
+
+/* Animated covers in profile activity */
+.profile-activity-cover{position:relative;display:block;overflow:hidden;isolation:isolate}
+.profile-activity-cover>img,.profile-activity-cover>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.profile-activity-cover>span{position:absolute;inset:0;display:grid;place-items:center}
+
+/* Keep celebration effects above the hero overlay and below the greeting text. */
+.public-hero{isolation:isolate}
+.public-hero-animation{z-index:0}
+.public-hero::before{z-index:1}
+.public-hero .celebration-particles{z-index:2}
+.public-hero-content{z-index:3}
+.celebration-particles span{will-change:transform,opacity}
+.celebration-effect-confetti .celebration-particles span{animation-name:greeting-confetti-fall}
+.celebration-effect-fireworks .celebration-particles span{top:calc(18% + (var(--particle-index) % 4) * 16%);width:3px;height:3px;border-radius:50%;background:#ffe5a3;box-shadow:0 -17px 0 #ffe5a3,12px -12px 0 #ffe5a3,17px 0 0 #ffe5a3,12px 12px 0 #ffe5a3,0 17px 0 #ffe5a3,-12px 12px 0 #ffe5a3,-17px 0 0 #ffe5a3,-12px -12px 0 #ffe5a3;animation-name:greeting-firework;animation-duration:2.4s;animation-timing-function:ease-out}
+.celebration-effect-sparkles .celebration-particles span{top:calc(10% + (var(--particle-index) % 5) * 16%);left:calc((var(--particle-index) * 17%) % 94%);animation-name:greeting-twinkle;animation-duration:2s}
+.celebration-effect-hearts .celebration-particles span{animation-name:greeting-heart-float;animation-duration:7s}
+.celebration-effect-petals .celebration-particles span{animation-name:greeting-petal-fall;animation-duration:8s}
+.celebration-effect-snow .celebration-particles span{animation-name:greeting-snow-fall;animation-duration:9s}
+@keyframes greeting-confetti-fall{0%{transform:translate3d(0,-10%,0) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translate3d(35px,115vh,0) rotate(680deg);opacity:.2}}
+@keyframes greeting-firework{0%{transform:scale(.15);opacity:0}18%{opacity:1}72%{transform:scale(1.05);opacity:.9}100%{transform:scale(.2);opacity:0}}
+@keyframes greeting-heart-float{0%{transform:translate3d(0,110vh,0) rotate(45deg) scale(.7);opacity:0}15%{opacity:.85}100%{transform:translate3d(24px,-15vh,0) rotate(45deg) scale(1.1);opacity:0}}
+@keyframes greeting-petal-fall{0%{transform:translate3d(0,-12vh,0) rotate(0);opacity:0}15%{opacity:.85}100%{transform:translate3d(55px,115vh,0) rotate(560deg);opacity:0}}
+@keyframes greeting-snow-fall{0%{transform:translate3d(0,-12vh,0);opacity:0}15%{opacity:.8}100%{transform:translate3d(-28px,115vh,0);opacity:.1}}
+@media(prefers-reduced-motion:reduce){.celebration-particles span{animation:none!important;opacity:.35}}
