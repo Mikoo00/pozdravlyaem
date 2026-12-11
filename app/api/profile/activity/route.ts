@@ -78,8 +78,28 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.json({ error: 'Не удалось загрузить публикации.' }, { status: 500 });
   }
+  type PageWithCover = { cover_path: string | null; [key: string]: unknown };
+  type ActivityResult = { id: string; created_at: string; pages: PageWithCover | PageWithCover[] | null };
+  const activityRows = (data || []) as unknown as ActivityResult[];
+  const items = activityRows.map((row) => {
+    const addCoverUrl = (page: PageWithCover) => ({
+      ...page,
+      cover_url: page.cover_path
+        ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl
+        : null,
+    });
+    return {
+      ...row,
+      pages: Array.isArray(row.pages)
+        ? row.pages.map(addCoverUrl)
+        : row.pages
+          ? addCoverUrl(row.pages)
+          : null,
+    };
+  });
+
   return NextResponse.json({
-    items: (data || []).map((row) => ({ ...row, pages: Array.isArray(row.pages) ? row.pages.map((page) => ({ ...page, cover_url: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null })) : row.pages ? { ...row.pages, cover_url: row.pages.cover_path ? supabase.storage.from('covers').getPublicUrl(row.pages.cover_path).data.publicUrl : null } : null })),
+    items,
     private: false,
     savedPublic: Boolean(profile.saved_public),
   });
