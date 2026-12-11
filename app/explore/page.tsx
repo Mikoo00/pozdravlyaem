@@ -6,7 +6,7 @@ const PAGE_SIZE = 12;
 export default async function ExplorePage() {
   const supabase = await createClient();
   const [{ data: pages }, { data: { user } }] = await Promise.all([
-    supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,view_count,like_count,created_at,owner_id').eq('status','published').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1),
+    supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,media_path,media_type,view_count,like_count,created_at,owner_id').eq('status','published').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1),
     supabase.auth.getUser()
   ]);
   const [{ data: currentProfile }, { data: members }, { data: followedRows }] = await Promise.all([
@@ -42,7 +42,7 @@ export default async function ExplorePage() {
     const profile = profileMap.get(p.owner_id);
     return {
       id:p.id, slug:p.slug, ownerId:p.owner_id, title:p.title, occasion:p.occasion, recipientName:p.recipient_name,
-      coverUrl:p.cover_path ? supabase.storage.from('covers').getPublicUrl(p.cover_path).data.publicUrl : null,
+      coverUrl:p.cover_path ? supabase.storage.from('covers').getPublicUrl(p.cover_path).data.publicUrl : null,\n      mediaUrl:p.media_path ? supabase.storage.from('media').getPublicUrl(p.media_path).data.publicUrl : null,\n      mediaType:p.media_type || null,
       views:Number(p.view_count)||0, likes:Number(p.like_count)||0, createdAt:p.created_at,
       organizer:profile?.display_name || 'Организатор', bio:profile?.bio || '',
       avatarUrl:profile?.avatar_path ? supabase.storage.from('avatars').getPublicUrl(profile.avatar_path).data.publicUrl : null
