@@ -17,5 +17,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
   await supabase.auth.getClaims();
+  const { data: access } = await supabase.rpc('get_my_access_status');
+  if (access?.is_banned && request.nextUrl.pathname !== '/suspended') {
+    const blocked = NextResponse.redirect(new URL('/suspended', request.url));
+    response.cookies.getAll().forEach(cookie => blocked.cookies.set(cookie));
+    return blocked;
+  }
   return response;
 }
