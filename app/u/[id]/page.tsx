@@ -25,12 +25,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       <div className="public-profile-avatar">{avatar ? <img src={avatar} alt={'Аватар '+profile.display_name}/> : <span>{profile.display_name.slice(0,1).toUpperCase() || '✳'}</span>}</div>
       <div className="public-profile-info"><p className="eyebrow">ПУБЛИЧНЫЙ ПРОФИЛЬ</p><h1>{profile.display_name || 'Автор WWishes'}</h1>{profile.bio && <p className="muted">{profile.bio}</p>}<div className="public-profile-stats"><span><strong>{pages?.length ?? 0}</strong> публикаций</span><span><strong>{followers ?? 0}</strong> подписчиков</span><span><strong>{following ?? 0}</strong> подписок</span></div>{user?.id !== id && <FollowButton targetUserId={id} isAuthenticated={Boolean(user)} initialFollowing={Boolean(followRow)} initialFollowers={followers ?? 0}/>}</div>
     </section>
-    <section className="explore-content"><div className="explore-heading"><div><p className="eyebrow">АВТОРСКАЯ ЛЕНТА</p><h2>Публикации автора</h2></div></div>
-      {pages?.length ? <div className="explore-grid">{pages.map(page => {
-        const cover = page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null;
-        return <article className="explore-card" key={page.id}><Link href={'/'+page.slug} className="explore-cover" style={cover ? {backgroundImage:"linear-gradient(180deg,#17251a00,#17251a55),url('"+cover+"')"} : {}}>{!cover && <span>✳</span>}<small>{page.occasion}</small></Link><div className="explore-card-body"><Link href={'/'+page.slug} className="explore-title"><h3>{page.title}</h3></Link><p className="muted">Для {page.recipient_name}</p><div className="explore-meta"><span>♡ {Number(page.like_count)||0}</span><span>◉ {Number(page.view_count)||0}</span><span>{new Date(page.created_at).toLocaleDateString('ru-RU')}</span></div></div></article>;
-      })}</div> : <div className="empty-state"><h3>Пока нет публикаций</h3><p>Автор ещё не поделился публичными поздравлениями.</p></div>}
-    </section>
     <ProfileActivityTabs userId={id} isOwner={user?.id===id} savedPublic={Boolean(profile.saved_public)}/>
     <footer className="footer">WWishes · Тёплые слова объединяют.</footer>
   </main>;
