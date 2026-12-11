@@ -129,15 +129,23 @@ export async function POST(request: Request) {
     if (typeof parsed.data.enabled !== 'boolean') {
       return NextResponse.json({ error: 'Укажите видимость избранного.' }, { status: 400 });
     }
-    const { error } = await supabase
+    const { data: updatedProfile, error } = await supabase
       .from('profiles')
-      .update({ saved_public: parsed.data.enabled })
-      .eq('user_id', user.id);
+      .upsert(
+        { user_id: user.id, saved_public: parsed.data.enabled },
+        { onConflict: 'user_id' },
+      )
+      .select('saved_public')
+      .single();
 
-    if (error) {
-      return NextResponse.json({ error: 'Не удалось сохранить настройку.' }, { status: 500 });
+    if (error || !updatedProfile) {
+      console.error('Profile saved-list privacy update failed:', error?.message ?? 'No profile row returned');
+      return NextResponse.json(
+        { error: error?.message || 'Профиль не найден. Обновите страницу и попробуйте снова.' },
+        { status: 500 },
+      );
     }
-    return NextResponse.json({ savedPublic: parsed.data.enabled });
+    return NextResponse.json({ savedPublic: updatedProfile.saved_public });
   }
 
   if (!parsed.data.pageId) {
