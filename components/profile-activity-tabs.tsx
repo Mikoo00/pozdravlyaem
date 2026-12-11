@@ -11,6 +11,8 @@ type ActivityPage = {
   recipient_name: string;
   cover_path: string | null;
   cover_url?: string | null;
+  media_url?: string | null;
+  media_type?: string | null;
   created_at: string;
   owner_id: string;
 };
@@ -93,7 +95,7 @@ export default function ProfileActivityTabs({ userId, isOwner }: { userId: strin
             return (
               <Link className="profile-activity-card" href={'/' + page.slug} key={row.id}>
                 <span className="profile-activity-cover">
-                  {page.cover_url ? <img src={page.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true">WW</span>}
+                  {page.media_url && page.media_type === 'image/gif' ? <img src={page.media_url} alt="" loading="lazy" /> : page.media_url && page.media_type?.startsWith('video/') ? <video src={page.media_url} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" /> : page.cover_url ? <img src={page.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true">WW</span>}
                 </span>
                 <strong>{page.title}</strong>
                 <small>{page.occasion} · {new Date(page.created_at).toLocaleDateString('ru-RU')}</small>
