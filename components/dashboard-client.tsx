@@ -105,10 +105,12 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
     if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       flash('Выберите JPG, PNG или WebP размером до 5 МБ.'); return;
     }
-    if (backgroundFile && (!['image/jpeg', 'image/png', 'image/webp'].includes(backgroundFile.type) || backgroundFile.size > 5 * 1024 * 1024)) { flash('Фон: JPG, PNG или WebP размером до 5 МБ.'); return; }\n    if (mediaFile && (!['image/gif', 'video/mp4', 'video/webm'].includes(mediaFile.type) || mediaFile.size > 50 * 1024 * 1024)) { flash('Выберите GIF, MP4 или WebM размером до 50 МБ.'); return; }
+    if (backgroundFile && (!['image/jpeg', 'image/png', 'image/webp'].includes(backgroundFile.type) || backgroundFile.size > 5 * 1024 * 1024)) { flash('Фон: JPG, PNG или WebP размером до 5 МБ.'); return; }
+    if (mediaFile && (!['image/gif', 'video/mp4', 'video/webm'].includes(mediaFile.type) || mediaFile.size > 50 * 1024 * 1024)) { flash('Выберите GIF, MP4 или WebM размером до 50 МБ.'); return; }
     setBusy(true);
     let uploadedPath: string | null = null;
-    let uploadedMediaPath: string | null = null;\n    let uploadedBackgroundPath: string | null = null;
+    let uploadedMediaPath: string | null = null;
+    let uploadedBackgroundPath: string | null = null;
     try {
       let id = draft.id;
       if (!id) {
@@ -131,7 +133,14 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         coverPath = result.path;
         uploadedPath = result.path;
       }
-      let backgroundPath = draft.background_path ?? null;\n      if (backgroundFile) {\n        const form = new FormData(); form.append('file', backgroundFile); form.append('pageId', id);\n        const response = await fetch('/api/covers', { method: 'POST', body: form });\n        const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Не удалось загрузить фон.');\n        backgroundPath = result.path; uploadedBackgroundPath = result.path;\n      }\n      let mediaPath = draft.media_path;
+      let backgroundPath = draft.background_path ?? null;
+      if (backgroundFile) {
+        const form = new FormData(); form.append('file', backgroundFile); form.append('pageId', id);
+        const response = await fetch('/api/covers', { method: 'POST', body: form });
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Не удалось загрузить фон.');
+        backgroundPath = result.path; uploadedBackgroundPath = result.path;
+      }
+      let mediaPath = draft.media_path;
       let mediaType = draft.media_type;
       if (mediaFile) {
         const { data: { user } } = await supabase.auth.getUser();
@@ -148,7 +157,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       }).eq('id', id);
       if (updateError) throw updateError;
       if (draft.cover_path && draft.cover_path !== coverPath) await supabase.storage.from('covers').remove([draft.cover_path]);
-      if (draft.media_path && draft.media_path !== mediaPath) await supabase.storage.from('media').remove([draft.media_path]);\n      if (draft.background_path && draft.background_path !== backgroundPath) await supabase.storage.from('covers').remove([draft.background_path]);
+      if (draft.media_path && draft.media_path !== mediaPath) await supabase.storage.from('media').remove([draft.media_path]);
+      if (draft.background_path && draft.background_path !== backgroundPath) await supabase.storage.from('covers').remove([draft.background_path]);
       uploadedPath = null; uploadedMediaPath = null; uploadedBackgroundPath = null;
       if (publish) {
         const previous = pages.find(p => p.id === id);
@@ -163,7 +173,8 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
       flash(publish ? 'Страница опубликована!' : 'Черновик сохранён.');
     } catch (error) {
       if (uploadedPath) await supabase.storage.from('covers').remove([uploadedPath]);
-      if (uploadedMediaPath) await supabase.storage.from('media').remove([uploadedMediaPath]);\n      if (uploadedBackgroundPath) await supabase.storage.from('covers').remove([uploadedBackgroundPath]);
+      if (uploadedMediaPath) await supabase.storage.from('media').remove([uploadedMediaPath]);
+      if (uploadedBackgroundPath) await supabase.storage.from('covers').remove([uploadedBackgroundPath]);
       flash(error instanceof Error ? error.message : 'Не удалось сохранить страницу.');
     } finally { setBusy(false); }
   }
@@ -230,7 +241,19 @@ export default function DashboardClient({ email, initialPages, initialWishes }: 
         <label className="full">Заголовок страницы<input maxLength={100} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="С днём рождения, Аня!" /></label>
         <label className="full">Текст поздравления<textarea maxLength={3000} rows={5} value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} placeholder="Напишите несколько тёплых слов…" /></label>
         <div className="full"><label className="upload-label">Обложка <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => chooseFile(e.target.files?.[0] ?? null)} /></label>{(preview || draft.cover_path) && <div className="preview-wrap"><img src={preview || coverUrl(draft.cover_path)} alt="Предпросмотр обложки" /><button type="button" className="text-button" onClick={() => { setFile(null); setPreview(''); setDraft({ ...draft, cover_path: null }); }}>Убрать обложку</button></div>}</div>
-        <div className="full"><label className="upload-label">Анимация или видео <span>GIF, MP4, WebM · до 50 МБ</span><input type="file" accept="image/gif,video/mp4,video/webm" onChange={e => chooseMedia(e.target.files?.[0] ?? null)} /></label>{(mediaPreview || draft.media_path) && <div className="preview-wrap">{(mediaFile?.type === 'image/gif' || draft.media_type === 'image/gif') ? <img src={mediaPreview || mediaUrl(draft.media_path)} alt="Предпросмотр GIF"/> : <video src={mediaPreview || mediaUrl(draft.media_path)} controls muted playsInline/>}<button type="button" className="text-button" onClick={() => { setMediaFile(null); setMediaPreview(''); setDraft({ ...draft, media_path: null, media_type: null }); }}>Убрать медиа</button></div>}</div>
+        <div className="full greeting-design-editor">
+          <h3>Оформление поздравления</h3>
+          <div className="design-controls">
+            <label>Шрифт текста<select value={draft.font_family} onChange={e => setDraft({ ...draft, font_family: e.target.value as Draft['font_family'] })}><option value="serif">Классический</option><option value="sans">Современный</option><option value="rounded">Мягкий округлый</option><option value="elegant">Элегантный</option></select></label>
+            <label>Цвет текста<input type="color" value={draft.text_color} onChange={e => setDraft({ ...draft, text_color: e.target.value })}/></label>
+            <label>Цвет фона<input type="color" value={draft.background_color} onChange={e => setDraft({ ...draft, background_color: e.target.value })}/></label>
+            <label>Анимационный эффект<select value={draft.celebration_effect} onChange={e => setDraft({ ...draft, celebration_effect: e.target.value as Draft['celebration_effect'] })}><option value="none">Без эффекта</option><option value="confetti">Конфетти</option><option value="fireworks">Салют</option><option value="hearts">Сердечки</option><option value="petals">Лепестки</option><option value="snow">Снег</option><option value="sparkles">Мерцание</option></select></label>
+          </div>
+          <label className="upload-label">Своё изображение для фона <span>JPG, PNG или WebP · до 5 МБ</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const f=e.target.files?.[0]??null; setBackgroundFile(f); setBackgroundPreview(f?URL.createObjectURL(f):''); }}/></label>
+          {(backgroundPreview || draft.background_path) && <div className="preview-wrap"><img src={backgroundPreview || coverUrl(draft.background_path ?? null)} alt="Предпросмотр фона"/><button type="button" className="text-button" onClick={() => { setBackgroundFile(null); setBackgroundPreview(''); setDraft({ ...draft, background_path: null }); }}>Убрать фон</button></div>}
+          <p className="settings-hint">Эффекты воспроизводятся на странице поздравления. Пользовательские настройки устройства учитываются.</p>
+        </div>
+        <div className="full"><label className="upload-label">Анимированная обложка или видео <span>GIF, MP4, WebM · до 50 МБ</span><input type="file" accept="image/gif,video/mp4,video/webm" onChange={e => chooseMedia(e.target.files?.[0] ?? null)} /></label>{(mediaPreview || draft.media_path) && <div className="preview-wrap">{(mediaFile?.type === 'image/gif' || draft.media_type === 'image/gif') ? <img src={mediaPreview || mediaUrl(draft.media_path)} alt="Предпросмотр GIF"/> : <video src={mediaPreview || mediaUrl(draft.media_path)} controls muted playsInline/>}<button type="button" className="text-button" onClick={() => { setMediaFile(null); setMediaPreview(''); setDraft({ ...draft, media_path: null, media_type: null }); }}>Убрать медиа</button></div>}</div>
       </div>
       <div className="modal-footer"><button className="button ghost" onClick={() => setEditing(false)}>Отмена</button><button className="button secondary" disabled={busy} onClick={() => save(false)}>{busy ? 'Сохранение…' : 'Сохранить черновик'}</button><button className="button primary" disabled={busy} onClick={() => save(true)}>{busy ? 'Сохранение…' : 'Опубликовать'}</button></div>
     </section></div>}
