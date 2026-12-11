@@ -18,7 +18,8 @@ export default async function PublicGreeting({ params }: { params: Promise<{ slu
   ]);
   const recipientProfile = recipientResult.data;
   const wishes = wishesResult.data;
-  const coverPath = page.background_path || page.cover_path;\n  const cover = coverPath ? supabase.storage.from('covers').getPublicUrl(coverPath).data.publicUrl : null;
+  const coverPath = page.background_path || page.cover_path;
+  const cover = coverPath ? supabase.storage.from('covers').getPublicUrl(coverPath).data.publicUrl : null;
   const media = page.media_path ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl : null;
   const effect = page.celebration_effect || 'none';
   const fontClass = 'greeting-font-' + (page.font_family || 'serif');
