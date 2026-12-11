@@ -26,7 +26,8 @@ export async function GET(request: Request) {
     return {
       id: page.id, slug: page.slug, ownerId: page.owner_id, title: page.title,
       occasion: page.occasion, recipientName: page.recipient_name,
-      coverUrl: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null,\n      mediaUrl: page.media_path ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl : null,\n      mediaType: page.media_type || null,
+      coverUrl: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null,
+      mediaUrl: page.media_path ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl : null,\n      mediaType: page.media_type || null,
       views: Number(page.view_count) || 0, likes: Number(page.like_count) || 0,
       createdAt: page.created_at, organizer: profile?.display_name || 'Организатор',
       bio: profile?.bio || '',
