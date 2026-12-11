@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.min(10000, Math.floor(rawOffset))) : 0;
   const supabase = await createClient();
   const { data: pages, error } = await supabase.from('pages')
-    .select('id,slug,title,occasion,recipient_name,cover_path,view_count,like_count,created_at,owner_id')
+    .select('id,slug,title,occasion,recipient_name,cover_path,media_path,media_type,view_count,like_count,created_at,owner_id')
     .eq('status','published').order('created_at',{ascending:false})
     .range(offset, offset + PAGE_SIZE);
   if (error) return NextResponse.json({ error: 'Не удалось загрузить ленту.' }, { status: 500 });
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     return {
       id: page.id, slug: page.slug, ownerId: page.owner_id, title: page.title,
       occasion: page.occasion, recipientName: page.recipient_name,
-      coverUrl: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null,
+      coverUrl: page.cover_path ? supabase.storage.from('covers').getPublicUrl(page.cover_path).data.publicUrl : null,\n      mediaUrl: page.media_path ? supabase.storage.from('media').getPublicUrl(page.media_path).data.publicUrl : null,\n      mediaType: page.media_type || null,
       views: Number(page.view_count) || 0, likes: Number(page.like_count) || 0,
       createdAt: page.created_at, organizer: profile?.display_name || 'Организатор',
       bio: profile?.bio || '',
