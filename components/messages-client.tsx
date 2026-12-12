@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ReportDialog from '@/components/report-dialog';
+import { createClient } from '@/lib/supabase/client';
 
 type Person = { id: string; name: string; avatarUrl: string | null };
 type Thread = { id: string; userId: string; name: string; avatarUrl: string | null; lastMessage: string; lastMessageAt: string };
@@ -88,16 +89,41 @@ export default function MessagesClient() {
     setReportNotice('');
     setReportTarget(message);
   }
-  async function submitReport(reason:string,details:string){
+  async function uploadReportEvidence(files:File[]):Promise<string[]> {
+    if(!files.length)return [];
+    const supabase=createClient();
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError||!user)throw new Error('Войдите в аккаунт, чтобы приложить доказательства.');
+    const paths:string[]=[];
+    try{
+      for(const file of files){
+        const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80)||'evidence';
+        const token=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const path=`${user.id}/${token}-${safeName}`;
+        const {error}=await supabase.storage.from('report-evidence').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
+        if(error)throw new Error('Не удалось загрузить доказательство: '+error.message);
+        paths.push(path);
+      }
+      return paths;
+    }catch(error){
+      if(paths.length)await supabase.storage.from('report-evidence').remove(paths);
+      throw error;
+    }
+  }
+  
+  async function submitReport(reason:string,details:string,files:File[]){
     if(!reportTarget||reportSending)return;
     setReportSending(true);setReportNotice('');
+    let evidencePaths:string[]=[];
     try{
-      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'message',reportedUserId:reportTarget.sender_id,messageId:reportTarget.id,reason,details})});
+      evidencePaths=await uploadReportEvidence(files);
+      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'message',reportedUserId:reportTarget.sender_id,messageId:reportTarget.id,reason,details,evidencePaths})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу. Попробуйте ещё раз.');
+      evidencePaths=[];
       setReportTarget(null);setReportNotice('Жалоба отправлена модератору. Спасибо за сигнал.');
       window.setTimeout(()=>setReportNotice(''),5000);
-    }catch(e){setReportNotice(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+    }catch(e){if(evidencePaths.length){const supabase=createClient();await supabase.storage.from('report-evidence').remove(evidencePaths);}setReportNotice(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
     finally{setReportSending(false);}
   }
 
