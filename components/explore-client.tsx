@@ -10,13 +10,14 @@ import { createClient } from '@/lib/supabase/client';
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
 type Member = {id:string;name:string;avatarUrl:string|null;followers:number;following:boolean};
+type SponsoredAd = {id:string;title:string;body:string;imageUrl:string|null;targetUrl:string|null};
 
 type Item = {
   id:string; slug:string|null; ownerId:string; title:string; occasion:string; recipientName:string;
   coverUrl:string|null; mediaUrl:string|null; mediaType:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
-export default function ExploreClient({items:initialItems,initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
+export default function ExploreClient({items:initialItems,ads=[],initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];ads?:SponsoredAd[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
   const [sort,setSort]=useState<'new'|'popular'|'following'>('new');
@@ -239,6 +240,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
         {searchOpen&&<div id="feed-search" className="social-search social-search-expanded"><span>⌕</span><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск публикаций и авторов" aria-label="Поиск публикаций и авторов"/><button type="button" onClick={()=>{setSearchOpen(false);setQuery('');}} aria-label="Закрыть поиск">×</button></div>}
         <div className="social-feed-filters"><button className={sort==='new'?'selected':''} onClick={()=>setSort('new')}>Для вас · новые</button><button className={sort==='popular'?'selected':''} onClick={()=>setSort('popular')}>Популярные</button>{isAuthenticated&&<button className={sort==='following'?'selected':''} onClick={()=>setSort('following')}>Подписки</button>}<span>{sort==='following'?filtered.length:items.length}{sort==='following'||hasMore?'+':''} публикаций</span></div>
 
+        {ads.length>0&&<div className="social-sponsored-list" aria-label="Реклама">{ads.map(ad=><article className="social-sponsored-card" key={ad.id}><div className="social-sponsored-label">Реклама · Партнёр WWishes</div>{ad.imageUrl&&<img src={ad.imageUrl} alt="" loading="lazy"/>}<div className="social-sponsored-copy"><strong>{ad.title}</strong>{ad.body&&<p>{ad.body}</p>}{ad.targetUrl&&<a href={ad.targetUrl} target="_blank" rel="noopener noreferrer">Подробнее ↗</a>}</div></article>)}</div>}
         {filtered.length ? <div className="social-post-list">{filtered.map(post=><article className="social-post" key={post.id}>
           <div className="social-post-author">
             <Link href={'/u/'+post.ownerId} className="social-post-avatar">{post.avatarUrl?<img src={post.avatarUrl} alt=""/>:<span>{post.organizer.slice(0,1).toUpperCase()}</span>}</Link>
