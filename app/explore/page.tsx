@@ -5,9 +5,10 @@ export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 12;
 export default async function ExplorePage() {
   const supabase = await createClient();
-  const [{ data: pages }, { data: { user } }] = await Promise.all([
+  const [{ data: pages }, { data: { user } }, { data: activeAds }] = await Promise.all([
     supabase.from('pages').select('id,slug,title,occasion,recipient_name,cover_path,media_path,media_type,view_count,like_count,created_at,owner_id').eq('status','published').order('created_at',{ascending:false}).range(0,PAGE_SIZE-1),
-    supabase.auth.getUser()
+    supabase.auth.getUser(),
+    supabase.rpc('get_active_site_ads')
   ]);
   const [{ data: currentProfile }, { data: members }, { data: followedRows }] = await Promise.all([
     user ? supabase.from('profiles').select('avatar_path').eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null }),
@@ -51,6 +52,6 @@ export default async function ExplorePage() {
     };
   });
   return <main className="app-shell explore-shell">
-    <ExploreClient items={items} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)} currentAvatarUrl={currentAvatarUrl} members={recommendedMembers}/>
+    <ExploreClient items={items} ads={(activeAds ?? []).map(ad => ({id:ad.id,title:ad.title,body:ad.body,imageUrl:ad.image_url,targetUrl:ad.target_url}))} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)} currentAvatarUrl={currentAvatarUrl} members={recommendedMembers}/>
   </main>;
 }
