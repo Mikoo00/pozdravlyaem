@@ -177,7 +177,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     } catch { /* Пользователь мог закрыть системное окно отправки. */ }
   }
 
-  return <div className="social-layout">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error="" onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
+  return <div className="social-layout">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportMessage} onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
     <aside className="social-sidebar" aria-label="Основная навигация">
       <Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>
       <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
