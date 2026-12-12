@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import FollowButton from '@/components/follow-button';
 import NotificationsBell from '@/components/notifications-bell';
 import ReportDialog from '@/components/report-dialog';
+import { createClient } from '@/lib/supabase/client';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
@@ -158,18 +159,20 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function uploadReportEvidence(files:File[]):Promise<string[]> {
     const paths:string[]=[];
+    const supabase=createClient();
     try{
       for(const file of files){
-        const form=new FormData();
-        form.append('file',file);
-        const response=await fetch('/api/reports/evidence',{method:'POST',credentials:'same-origin',cache:'no-store',body:form});
-        const data=await response.json().catch(()=>null);
-        if(!response.ok||!data?.path)throw new Error(data?.error||`Не удалось загрузить доказательство (HTTP ${response.status}). Проверьте подключение и повторите попытку.`);
-        paths.push(data.path as string);
+        const signResponse=await fetch('/api/reports/evidence',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:file.name,contentType:file.type,size:file.size})});
+        const signed=await signResponse.json().catch(()=>null);
+        if(!signResponse.ok||!signed?.path||!signed?.token)throw new Error(signed?.error||`Не удалось подготовить загрузку (HTTP ${signResponse.status}).`);
+        const {error}=await supabase.storage.from('report-evidence').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,cacheControl:'3600'});
+        if(error)throw new Error(`Не удалось загрузить «${file.name}»: ${error.message}`);
+        paths.push(signed.path as string);
       }
       return paths;
     }catch(error){
       if(paths.length)await fetch('/api/reports/evidence',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})}).catch(()=>undefined);
+      if(error instanceof TypeError && error.message==='Failed to fetch')throw new Error('Не удалось связаться с хранилищем. Проверьте интернет и повторите попытку. Если включён VPN или блокировщик, временно отключите его.');
       throw error;
     }
   }
