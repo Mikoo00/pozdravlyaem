@@ -56,3 +56,27 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ path }, { status: 201 });
 }
+
+export async function DELETE(request: Request) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Войдите в аккаунт.' }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => null) as { paths?: unknown } | null;
+  if (!Array.isArray(body?.paths) || body.paths.length > 5 || body.paths.some((path) => typeof path !== 'string' || !path.startsWith(`${user.id}/`) || path.includes('..'))) {
+    return NextResponse.json({ error: 'Некорректный список файлов.' }, { status: 400 });
+  }
+
+  if (body.paths.length) {
+    const { error } = await supabase.storage.from('report-evidence').remove(body.paths as string[]);
+    if (error) {
+      console.error('Report evidence cleanup failed:', error.message);
+      return NextResponse.json({ error: 'Не удалось удалить временные файлы доказательств.' }, { status: 503 });
+    }
+  }
+
+  return NextResponse.json({ ok: true });
+}
