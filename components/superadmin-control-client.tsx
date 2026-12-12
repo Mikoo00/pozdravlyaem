@@ -8,11 +8,7 @@ type Member = { user_id:string; email:string|null; display_name:string; role_nam
 type Setting = { setting_key:string; setting_value:unknown };
 type Ad = { id:string; title:string; body:string; image_url:string|null; target_url:string|null; status:string; starts_at:string|null; ends_at:string|null; created_at:string };
 
-const settingLabels:Record<string,string> = {
-  maintenance_mode:'Режим технических работ',
-  registration_enabled:'Разрешить регистрацию',
-  ads_enabled:'Показывать рекламу'
-};
+const settingLabels:Record<string,string> = { ads_enabled:'Показывать рекламу в ленте' };
 
 export default function SuperAdminControlClient(){
   const supabase=createClient();
@@ -126,10 +122,10 @@ export default function SuperAdminControlClient(){
     </div>}
 
     {tab==='settings'&&<section className="admin-panel superadmin-settings">
-      <h2>Расширенные настройки сайта</h2>
-      <p className="admin-muted">Изменения применяются к параметрам WWishes. Настройки инфраструктуры, секретные ключи и доступ к серверам хостинга здесь не раскрываются.</p>
+      <h2>Настройки сайта</h2>
+      <p className="admin-muted">Здесь можно управлять публичным объявлением и показом рекламы. Секретные ключи, системные пароли и прямой доступ к серверам хостинга не выдаются из панели сайта.</p>
       {Object.entries(settingLabels).map(([key,label])=><div className="superadmin-setting-row" key={key}>
-        <div><strong>{label}</strong><small>{key==='maintenance_mode'?'Временно ограничивает доступ посетителей (режим требует отдельной страницы обслуживания).':key==='registration_enabled'?'Флаг для управления доступностью регистрации.':'Включает или отключает рекламные блоки в ленте.'}</small></div>
+        <div><strong>{label}</strong><small>{'Включает или отключает рекламные блоки в публичной ленте.'}</small></div>
         <div className="superadmin-setting-actions"><button className={'superadmin-switch '+(settings[key]===true?'on':'')} aria-pressed={settings[key]===true} onClick={()=>setSettings(v=>({...v,[key]:v[key]!==true}))}>{settings[key]===true?'Включено':'Выключено'}</button><button className="button secondary compact" disabled={busy} onClick={()=>void saveSetting(key)}>Сохранить</button></div>
       </div>)}
       <label className="superadmin-announcement"><strong>Объявление на сайте</strong><textarea rows={3} maxLength={500} value={String(settings.announcement||'')} onChange={e=>setSettings(v=>({...v,announcement:e.target.value}))} placeholder="Сообщение для пользователей…"/></label>
