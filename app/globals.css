@@ -1085,3 +1085,15 @@ button, a, input, textarea, select {
 .report-evidence-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;overflow-wrap:anywhere}
 .report-evidence-list li button{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px}
 @media(max-width:600px){.report-evidence{padding:11px}.report-evidence-list li{font-size:11px}}
+
+
+.admin-top-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.social-sponsored-list{display:grid;gap:12px;margin:18px 0}
+.social-sponsored-card{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.9fr);min-width:0}
+.social-sponsored-card>img{width:100%;height:100%;min-height:145px;max-height:230px;object-fit:cover;background:var(--soft)}
+.social-sponsored-label{grid-column:1/-1;padding:10px 14px 0;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.social-sponsored-copy{padding:14px;display:grid;align-content:center;gap:8px;min-width:0}
+.social-sponsored-copy strong{font:700 19px 'Playfair Display',serif}
+.social-sponsored-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.social-sponsored-copy a{width:max-content;color:var(--green);font-size:12px;font-weight:700}
+@media(max-width:600px){.social-sponsored-card{grid-template-columns:1fr}.social-sponsored-card>img{max-height:220px;min-height:120px}.admin-top-links{gap:10px}}
