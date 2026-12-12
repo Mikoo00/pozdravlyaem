@@ -13,7 +13,20 @@ export default function AuthForm() {
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
     setBusy(false);
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) {
+      const code = 'code' in result.error ? result.error.code : '';
+      const message = result.error.message.toLowerCase();
+      if (code === 'over_email_send_rate_limit' || message.includes('email rate limit exceeded')) {
+        setNotice('Сервис временно ограничил отправку писем. Подождите и попробуйте позже. Это ограничение почтового сервиса Supabase, а не ошибка введённого адреса.');
+      } else if (code === 'email_address_not_authorized' || message.includes('email address not authorized')) {
+        setNotice('Пока нельзя отправить письмо на этот адрес: используется тестовая почта Supabase. Для регистрации пользователей на любые адреса владельцу WWishes нужно подключить собственный SMTP-сервис.');
+      } else if (message.includes('already registered') || message.includes('user already registered')) {
+        setNotice('Аккаунт с таким адресом уже существует. Попробуйте войти.');
+      } else {
+        setNotice(result.error.message);
+      }
+      return;
+    }
     if (mode === 'signup' && !result.data.session) { setNotice('Аккаунт создан. Проверьте почту и подтвердите адрес, затем войдите.'); return; }
     router.replace('/dashboard'); router.refresh();
   }
