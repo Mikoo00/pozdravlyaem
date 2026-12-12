@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import FollowButton from '@/components/follow-button';
 import NotificationsBell from '@/components/notifications-bell';
 import ReportDialog from '@/components/report-dialog';
-import { createClient } from '@/lib/supabase/client';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
@@ -159,15 +158,20 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
 
   async function uploadReportEvidence(files:File[]):Promise<string[]> {
     const paths:string[]=[];
-    for(const file of files){
-      const form=new FormData();
-      form.append('file',file);
-      const response=await fetch('/api/reports/evidence',{method:'POST',credentials:'same-origin',cache:'no-store',body:form});
-      const data=await response.json().catch(()=>null);
-      if(!response.ok||!data?.path)throw new Error(data?.error||`Не удалось загрузить доказательство (HTTP ${response.status}). Проверьте подключение и повторите попытку.`);
-      paths.push(data.path as string);
+    try{
+      for(const file of files){
+        const form=new FormData();
+        form.append('file',file);
+        const response=await fetch('/api/reports/evidence',{method:'POST',credentials:'same-origin',cache:'no-store',body:form});
+        const data=await response.json().catch(()=>null);
+        if(!response.ok||!data?.path)throw new Error(data?.error||`Не удалось загрузить доказательство (HTTP ${response.status}). Проверьте подключение и повторите попытку.`);
+        paths.push(data.path as string);
+      }
+      return paths;
+    }catch(error){
+      if(paths.length)await fetch('/api/reports/evidence',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})}).catch(()=>undefined);
+      throw error;
     }
-    return paths;
   }
   
   async function submitReport(reason:string,details:string,files:File[]) {
@@ -183,7 +187,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
       evidencePaths=[];
       setReportTarget(null);setReportMessage('Жалоба отправлена модератору. Спасибо, что помогаете сохранять безопасность WWishes.');
       window.setTimeout(()=>setReportMessage(''),5000);
-    } catch(e) { if(evidencePaths.length){const supabase=createClient();await supabase.storage.from('report-evidence').remove(evidencePaths);} setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.'); }
+    } catch(e) { if(evidencePaths.length)await fetch('/api/reports/evidence',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:evidencePaths})}).catch(()=>undefined); setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.'); }
     finally { setReportSending(false); }
   }
 
