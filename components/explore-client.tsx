@@ -160,9 +160,10 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     if(!reportTarget||reportSending)return;
     setReportSending(true);setReportMessage('');
     try {
-      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:reportTarget.ownerId,pageId:reportTarget.id,reason,details})});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу. Попробуйте ещё раз.');
+      const response=await fetch('/api/reports',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:reportTarget.ownerId,pageId:reportTarget.id,reason,details})});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok)throw new Error(data?.error||`Сервер не принял жалобу (HTTP ${response.status}). Проверьте подключение и попробуйте ещё раз.`);
+      if(!data?.ok)throw new Error(data?.error||'Сервер не подтвердил отправку жалобы. Попробуйте ещё раз.');
       setReportTarget(null);setReportMessage('Жалоба отправлена модератору. Спасибо, что помогаете сохранять безопасность WWishes.');
       window.setTimeout(()=>setReportMessage(''),5000);
     } catch(e) { setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.'); }
