@@ -988,3 +988,86 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .report-dialog-footnote{margin:13px 0 0;color:var(--muted,#77796f);font-size:11px;line-height:1.45}
 @media(max-width:480px){.report-overlay{align-items:end;padding:10px}.report-dialog{max-height:90dvh;border-radius:22px 22px 14px 14px}.report-dialog-actions{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.report-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+
+/* iPhone and iPad Safari compatibility layer.
+   Keep the page usable with browser chrome and the software keyboard visible. */
+:root {
+  --ww-visual-viewport-height: 100vh;
+}
+@supports (height: 100dvh) {
+  :root { --ww-visual-viewport-height: 100dvh; }
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+img, video {
+  max-width: 100%;
+}
+button, a, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+@supports (-webkit-touch-callout: none) {
+  html {
+    height: -webkit-fill-available;
+    overscroll-behavior-y: none;
+  }
+  body {
+    min-height: -webkit-fill-available;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* iOS Safari zooms the whole page when a focused field is smaller than 16px. */
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+  .comments-sheet-backdrop,
+  .report-overlay,
+  .modal-backdrop,
+  .pwa-help-backdrop {
+    height: var(--ww-visual-viewport-height) !important;
+    max-height: var(--ww-visual-viewport-height) !important;
+    bottom: auto !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .comments-sheet {
+    height: var(--ww-visual-viewport-height) !important;
+    min-height: 0 !important;
+    max-height: var(--ww-visual-viewport-height) !important;
+  }
+  .comments-sheet-list,
+  .editor-modal,
+  .report-dialog,
+  .pwa-help-card {
+    -webkit-overflow-scrolling: touch;
+  }
+  .editor-modal,
+  .report-dialog {
+    max-height: calc(var(--ww-visual-viewport-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 700px) {
+  .app-bottom-nav {
+    padding-bottom: max(env(safe-area-inset-bottom), 8px);
+    height: calc(64px + max(env(safe-area-inset-bottom), 8px));
+  }
+  .app-shell,
+  .public-shell,
+  .messages-shell,
+  .settings-shell,
+  .profile-edit-shell {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .public-greeting-page {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .comments-sheet-backdrop {
+    height: var(--ww-visual-viewport-height);
+  }
+  .comments-sheet {
+    height: var(--ww-visual-viewport-height) !important;
+    max-height: var(--ww-visual-viewport-height) !important;
+  }
+}
