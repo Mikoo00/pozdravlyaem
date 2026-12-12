@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import ReportDialog from '@/components/report-dialog';
 
 type Person = { id: string; name: string; avatarUrl: string | null };
 type Thread = { id: string; userId: string; name: string; avatarUrl: string | null; lastMessage: string; lastMessageAt: string };
@@ -19,6 +20,8 @@ export default function MessagesClient() {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [reportNotice,setReportNotice]=useState('');
+  const [reportTarget,setReportTarget]=useState<Message|null>(null);
+  const [reportSending,setReportSending]=useState(false);
   const threadsRequest=useRef(false);
   const messageRequests=useRef(new Set<string>());
   const messageCursors=useRef(new Map<string,string>());
@@ -80,17 +83,27 @@ export default function MessagesClient() {
   },[active?.id,loadMessages]);
   useEffect(()=>{let alive=true;if(query.trim().length<2){setPeople([]);return;}const timer=window.setTimeout(async()=>{try{const r=await fetch('/api/users/search?q='+encodeURIComponent(query));const d=await r.json();if(alive&&r.ok)setPeople(d.users||[]);}catch{if(alive)setPeople([]);}},250);return()=>{alive=false;window.clearTimeout(timer);};},[query]);
   async function startChat(person:Person){setBusy(true);setError('');try{const r=await fetch('/api/messages/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipientId:person.id})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadThreads();const thread:Thread={id:d.conversationId,userId:person.id,name:person.name,avatarUrl:person.avatarUrl,lastMessage:'Начните общение',lastMessageAt:new Date().toISOString()};activeConversationId.current=thread.id;setActive(thread);setMessages([]);setQuery('');setPeople([]);}catch(e){setError(e instanceof Error?e.message:'Не удалось открыть чат.');}finally{setBusy(false);}}
-  async function reportMessage(message:Message){
-    const choice=window.prompt('Причина жалобы:\n1 — Оскорбления и травля\n2 — Ненависть и дискриминация\n3 — Эротический контент\n4 — Угрозы\n5 — Спам\n6 — Другое','1');
-    if(choice===null)return;
-    const reason=({'1':'harassment','2':'hate','3':'sexual_content','4':'threats','5':'spam','6':'other'} as Record<string,string>)[choice.trim()];
-    if(!reason){setReportNotice('Выберите причину от 1 до 6.');return;}
-    const details=window.prompt('Дополнительные сведения (необязательно):')||'';
-    try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'message',reportedUserId:message.sender_id,messageId:message.id,reason,details})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу.');setReportNotice('Жалоба отправлена модератору.');window.setTimeout(()=>setReportNotice(''),3000);}catch(e){setReportNotice(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+  function reportMessage(message:Message){
+    if(message.mine)return;
+    setReportNotice('');
+    setReportTarget(message);
   }
+  async function submitReport(reason:string,details:string){
+    if(!reportTarget||reportSending)return;
+    setReportSending(true);setReportNotice('');
+    try{
+      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'message',reportedUserId:reportTarget.sender_id,messageId:reportTarget.id,reason,details})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу. Попробуйте ещё раз.');
+      setReportTarget(null);setReportNotice('Жалоба отправлена модератору. Спасибо за сигнал.');
+      window.setTimeout(()=>setReportNotice(''),5000);
+    }catch(e){setReportNotice(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+    finally{setReportSending(false);}
+  }
+
   async function send(content:string,sharedPageId?:string){if(!active||busy)return;setBusy(true);setError('');try{const r=await fetch('/api/messages/'+active.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,sharedPageId})});const d=await r.json();if(!r.ok)throw new Error(d.error);setTextValue('');setShareOpen(false);await loadMessages(active.id);await loadThreads();}catch(e){setError(e instanceof Error?e.message:'Не удалось отправить сообщение.');}finally{setBusy(false);}}
   async function openShare(){setShareOpen(v=>!v);if(pages.length)return;try{const r=await fetch('/api/messages/my-pages');const d=await r.json();if(!r.ok)throw new Error(d.error);setPages(d.pages||[]);}catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить ваши поздравления.');}}
-  return <main className="messages-shell">
+  return <main className="messages-shell">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error="" onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
     <header className="messages-header"><Link href="/explore" className="brand">WWishes<i>✳</i></Link><nav><Link href="/explore">Лента</Link><Link href="/profile">Профиль</Link></nav></header>
     <section className="messages-layout">
       <aside className="messages-threads"><div className="messages-title"><div><p className="eyebrow">WWISHES DIRECT</p><h1>Сообщения</h1></div></div>
