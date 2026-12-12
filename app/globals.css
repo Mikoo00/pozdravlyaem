@@ -1097,3 +1097,8 @@ button, a, input, textarea, select {
 .social-sponsored-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
 .social-sponsored-copy a{width:max-content;color:var(--green);font-size:12px;font-weight:700}
 @media(max-width:600px){.social-sponsored-card{grid-template-columns:1fr}.social-sponsored-card>img{max-height:220px;min-height:120px}.admin-top-links{gap:10px}}
+
+
+.social-site-announcement{margin:14px 0;padding:13px 15px;border:1px solid #d8c8a9;border-radius:12px;background:#f4efe3}
+.social-site-announcement span{font-size:9px;letter-spacing:1.6px;font-weight:700;color:var(--gold)}
+.social-site-announcement p{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
