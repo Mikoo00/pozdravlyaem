@@ -205,7 +205,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   }
 
   return <div className="social-layout">
-    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportMessage} onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
+    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportMessage} onClose={()=>setReportTarget(null)} onSubmit={(reason,details,files)=>void submitReport(reason,details,files)}/>
     <aside className="social-sidebar" aria-label="Основная навигация">
       <Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>
       <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
