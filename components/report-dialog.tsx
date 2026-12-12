@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const reasons = [
   ['harassment','Оскорбления и травля'],
@@ -16,7 +17,8 @@ export default function ReportDialog({open,busy,error,onClose,onSubmit}:{open:bo
   useEffect(()=>{if(open){setReason('harassment');setDetails('');}},[open]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!busy)onClose();};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open,busy,onClose]);
   if(!open)return null;
-  return <div className="report-overlay" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)onClose();}}>
+  if (typeof document === 'undefined') return null;
+  return createPortal(<div className="report-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)onClose();}}>
     <section className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title">
       <div className="report-dialog-head"><div><span className="report-dialog-kicker">WWISHES · БЕЗОПАСНОСТЬ</span><h2 id="report-dialog-title">Пожаловаться</h2></div><button type="button" className="report-dialog-close" onClick={onClose} disabled={busy} aria-label="Закрыть">×</button></div>
       <p className="report-dialog-description">Выберите причину. Жалоба поступит модератору для проверки.</p>
@@ -28,5 +30,5 @@ export default function ReportDialog({open,busy,error,onClose,onSubmit}:{open:bo
       <div className="report-dialog-actions"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Отмена</button><button type="button" className="button primary" onClick={()=>onSubmit(reason,details.trim())} disabled={busy}>{busy?'Отправка…':'Отправить жалобу'}</button></div>
       <p className="report-dialog-footnote">Ложные или повторные жалобы могут затруднить работу модерации.</p>
     </section>
-  </div>;
+  </div>, document.body);
 }
