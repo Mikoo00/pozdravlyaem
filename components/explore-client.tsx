@@ -17,7 +17,7 @@ type Item = {
   coverUrl:string|null; mediaUrl:string|null; mediaType:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
-export default function ExploreClient({items:initialItems,ads=[],initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];ads?:SponsoredAd[];initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
+export default function ExploreClient({items:initialItems,ads=[],announcement='',initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];ads?:SponsoredAd[];announcement?:string;initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
   const [sort,setSort]=useState<'new'|'popular'|'following'>('new');
@@ -217,6 +217,7 @@ export default function ExploreClient({items:initialItems,ads=[],initialHasMore,
 
     <main className="social-main">
       {reportMessage&&<p className="messages-error" role="status">{reportMessage}</p>}
+      {announcement.trim()&&<aside className="social-site-announcement" role="status"><span>WWISHES · ОБЪЯВЛЕНИЕ</span><p>{announcement}</p></aside>}
       <header className="social-mobile-header"><Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>{isAuthenticated&&<NotificationsBell />}<Link href={isAuthenticated?'/profile':'/login'} className="social-header-avatar" aria-label={isAuthenticated?'Мой профиль':'Войти'}>{currentAvatarUrl?<img src={currentAvatarUrl} alt="Аватар профиля"/>:<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>}</Link></header>
 
       <section className="social-stories" aria-label="Рекомендованные аккаунты сообщества">
