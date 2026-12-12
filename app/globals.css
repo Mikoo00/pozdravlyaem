@@ -1075,3 +1075,13 @@ button, a, input, textarea, select {
     max-height: var(--ww-visual-viewport-height) !important;
   }
 }
+
+
+/* Private report evidence attachments */
+.report-evidence{display:grid;gap:8px;margin:18px 0 4px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.report-evidence>p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.report-evidence input[type=file]{display:block;width:100%;max-width:100%;font-size:13px;color:var(--muted)}
+.report-evidence-list{display:grid;gap:7px;list-style:none;padding:0;margin:4px 0 0}
+.report-evidence-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;overflow-wrap:anywhere}
+.report-evidence-list li button{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px}
+@media(max-width:600px){.report-evidence{padding:11px}.report-evidence-list li{font-size:11px}}
