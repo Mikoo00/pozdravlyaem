@@ -53,6 +53,6 @@ export default async function ExplorePage() {
     };
   });
   return <main className="app-shell explore-shell">
-    <ExploreClient items={items} announcement={announcement || ''} ads={(activeAds ?? []).map(ad => ({id:ad.id,title:ad.title,body:ad.body,imageUrl:ad.image_url,targetUrl:ad.target_url}))} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)} currentAvatarUrl={currentAvatarUrl} members={recommendedMembers}/>
+    <ExploreClient items={items} announcement={announcement || ''} ads={(activeAds ?? []).map((ad: {id:string;title:string;body:string;image_url:string|null;target_url:string|null}) => ({id:ad.id,title:ad.title,body:ad.body,imageUrl:ad.image_url,targetUrl:ad.target_url}))} initialHasMore={(pages ?? []).length===PAGE_SIZE} isAuthenticated={Boolean(user)} currentAvatarUrl={currentAvatarUrl} members={recommendedMembers}/>
   </main>;
 }
