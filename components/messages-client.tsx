@@ -129,7 +129,7 @@ export default function MessagesClient() {
 
   async function send(content:string,sharedPageId?:string){if(!active||busy)return;setBusy(true);setError('');try{const r=await fetch('/api/messages/'+active.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,sharedPageId})});const d=await r.json();if(!r.ok)throw new Error(d.error);setTextValue('');setShareOpen(false);await loadMessages(active.id);await loadThreads();}catch(e){setError(e instanceof Error?e.message:'Не удалось отправить сообщение.');}finally{setBusy(false);}}
   async function openShare(){setShareOpen(v=>!v);if(pages.length)return;try{const r=await fetch('/api/messages/my-pages');const d=await r.json();if(!r.ok)throw new Error(d.error);setPages(d.pages||[]);}catch(e){setError(e instanceof Error?e.message:'Не удалось загрузить ваши поздравления.');}}
-  return <main className="messages-shell">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportNotice} onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
+  return <main className="messages-shell">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportNotice} onClose={()=>setReportTarget(null)} onSubmit={(reason,details,files)=>void submitReport(reason,details,files)}/>
     <header className="messages-header"><Link href="/explore" className="brand">WWishes<i>✳</i></Link><nav><Link href="/explore">Лента</Link><Link href="/profile">Профиль</Link></nav></header>
     <section className="messages-layout">
       <aside className="messages-threads"><div className="messages-title"><div><p className="eyebrow">WWISHES DIRECT</p><h1>Сообщения</h1></div></div>
