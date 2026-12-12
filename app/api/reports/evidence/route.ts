@@ -1,0 +1,58 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const MAX_SIZE = 20 * 1024 * 1024;
+const ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+]);
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Войдите в аккаунт, чтобы приложить доказательства.' }, { status: 401 });
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: 'Не удалось прочитать прикреплённый файл.' }, { status: 400 });
+  }
+
+  const file = form.get('file');
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: 'Выберите файл доказательства.' }, { status: 400 });
+  }
+
+  if (!ALLOWED_TYPES.has(file.type)) {
+    return NextResponse.json({ error: 'Формат файла не поддерживается. Используйте JPG, PNG, WebP, GIF, MP4, MOV или WebM.' }, { status: 415 });
+  }
+
+  if (file.size === 0 || file.size > MAX_SIZE) {
+    return NextResponse.json({ error: 'Размер файла должен быть больше 0 и не превышать 20 МБ.' }, { status: 413 });
+  }
+
+  const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'evidence';
+  const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+  const { error } = await supabase.storage
+    .from('report-evidence')
+    .upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' });
+
+  if (error) {
+    console.error('Report evidence upload failed:', error.message);
+    return NextResponse.json({ error: 'Хранилище доказательств временно недоступно. Попробуйте ещё раз.' }, { status: 503 });
+  }
+
+  return NextResponse.json({ path }, { status: 201 });
+}
