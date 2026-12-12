@@ -968,3 +968,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .public-greeting-page{padding-left:16px;padding-right:16px}
   .public-greeting-page>.public-hero{width:100%}
 }
+
+/* Accessible, mobile-first report dialog */
+.report-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:18px;background:rgba(20,27,22,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.report-dialog{width:min(100%,480px);max-height:min(88dvh,720px);overflow:auto;padding:clamp(20px,5vw,30px);border:1px solid var(--line,#e6e1d5);border-radius:22px;background:var(--card,#fffefa);color:var(--ink,#252820);box-shadow:0 24px 80px #10181038}
+.report-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.report-dialog-kicker{color:var(--green,#496e58);font-size:10px;font-weight:800;letter-spacing:.14em}
+.report-dialog-head h2{margin:6px 0 0;font:700 26px/1.15 Georgia,serif}
+.report-dialog-close{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line,#e6e1d5);border-radius:50%;background:transparent;color:inherit;font-size:26px;line-height:1}
+.report-dialog-description{margin:14px 0 20px;color:var(--muted,#77796f);font-size:14px;line-height:1.55}
+.report-field-label{display:flex;align-items:center;gap:7px;margin:14px 0 7px;font-size:13px;font-weight:700}
+.report-field-label span{color:var(--muted,#77796f);font-weight:400}
+.report-select,.report-textarea{width:100%;min-height:48px;padding:12px 13px;border:1px solid var(--line,#e6e1d5);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#252820);font:inherit}
+.report-textarea{min-height:100px;resize:vertical;line-height:1.5}
+.report-select:focus-visible,.report-textarea:focus-visible,.report-dialog button:focus-visible{outline:2px solid var(--green,#496e58);outline-offset:2px}
+.report-dialog-error{margin:10px 0 0;color:#a33d35;font-size:13px;line-height:1.4}
+.report-dialog-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin-top:20px}
+.report-dialog-actions .button{min-height:48px;white-space:normal}
+.report-dialog-footnote{margin:13px 0 0;color:var(--muted,#77796f);font-size:11px;line-height:1.45}
+@media(max-width:480px){.report-overlay{align-items:end;padding:10px}.report-dialog{max-height:90dvh;border-radius:22px 22px 14px 14px}.report-dialog-actions{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.report-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
