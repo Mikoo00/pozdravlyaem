@@ -158,25 +158,16 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   }
 
   async function uploadReportEvidence(files:File[]):Promise<string[]> {
-    if(!files.length)return [];
-    const supabase=createClient();
-    const {data:{user},error:userError}=await supabase.auth.getUser();
-    if(userError||!user)throw new Error('Войдите в аккаунт, чтобы приложить доказательства.');
     const paths:string[]=[];
-    try{
-      for(const file of files){
-        const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-80)||'evidence';
-        const token=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        const path=`${user.id}/${token}-${safeName}`;
-        const {error}=await supabase.storage.from('report-evidence').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
-        if(error)throw new Error('Не удалось загрузить доказательство: '+error.message);
-        paths.push(path);
-      }
-      return paths;
-    }catch(error){
-      if(paths.length)await supabase.storage.from('report-evidence').remove(paths);
-      throw error;
+    for(const file of files){
+      const form=new FormData();
+      form.append('file',file);
+      const response=await fetch('/api/reports/evidence',{method:'POST',credentials:'same-origin',cache:'no-store',body:form});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok||!data?.path)throw new Error(data?.error||`Не удалось загрузить доказательство (HTTP ${response.status}). Проверьте подключение и повторите попытку.`);
+      paths.push(data.path as string);
     }
+    return paths;
   }
   
   async function submitReport(reason:string,details:string,files:File[]) {
