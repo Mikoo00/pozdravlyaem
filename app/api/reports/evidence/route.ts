@@ -23,38 +23,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Войдите в аккаунт, чтобы приложить доказательства.' }, { status: 401 });
   }
 
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return NextResponse.json({ error: 'Не удалось прочитать прикреплённый файл.' }, { status: 400 });
+  const body = await request.json().catch(() => null) as { name?: unknown; contentType?: unknown; size?: unknown } | null;
+  if (!body || typeof body.name !== 'string' || typeof body.contentType !== 'string' || typeof body.size !== 'number') {
+    return NextResponse.json({ error: 'Не удалось прочитать данные файла. Выберите его заново.' }, { status: 400 });
   }
 
-  const file = form.get('file');
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'Выберите файл доказательства.' }, { status: 400 });
-  }
-
-  if (!ALLOWED_TYPES.has(file.type)) {
+  if (!ALLOWED_TYPES.has(body.contentType)) {
     return NextResponse.json({ error: 'Формат файла не поддерживается. Используйте JPG, PNG, WebP, GIF, MP4, MOV или WebM.' }, { status: 415 });
   }
 
-  if (file.size === 0 || file.size > MAX_SIZE) {
+  if (!Number.isFinite(body.size) || body.size <= 0 || body.size > MAX_SIZE) {
     return NextResponse.json({ error: 'Размер файла должен быть больше 0 и не превышать 20 МБ.' }, { status: 413 });
   }
 
-  const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'evidence';
+  const safeName = body.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'evidence';
   const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
-  const { error } = await supabase.storage
+  const { data, error } = await supabase.storage
     .from('report-evidence')
-    .upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' });
+    .createSignedUploadUrl(path, { upsert: false });
 
-  if (error) {
-    console.error('Report evidence upload failed:', error.message);
-    return NextResponse.json({ error: 'Хранилище доказательств временно недоступно. Попробуйте ещё раз.' }, { status: 503 });
+  if (error || !data?.token) {
+    console.error('Report evidence signing failed:', error?.message ?? 'No upload token returned');
+    return NextResponse.json({ error: 'Не удалось подготовить защищённую загрузку. Попробуйте ещё раз.' }, { status: 503 });
   }
 
-  return NextResponse.json({ path }, { status: 201 });
+  return NextResponse.json({ path, token: data.token }, { status: 201 });
 }
 
 export async function DELETE(request: Request) {
