@@ -40,7 +40,7 @@ begin
  order by case r.status when 'pending' then 0 when 'reviewing' then 1 else 2 end,r.created_at desc limit 300;
 end;
 $function$;
-revoke all on function public.admin_list_reports() from public;
+revoke all on function public.admin_list_reports() from public, anon;
 grant execute on function public.admin_list_reports() to authenticated;
 
 create or replace function public.admin_archive_closed_reports()
@@ -56,7 +56,7 @@ begin
  return affected;
 end;
 $function$;
-revoke all on function public.admin_archive_closed_reports() from public;
+revoke all on function public.admin_archive_closed_reports() from public, anon;
 grant execute on function public.admin_archive_closed_reports() to authenticated;
 
 create or replace function public.submit_content_report(
@@ -97,6 +97,7 @@ begin
  return v_id;
 end;
 $function$;
-revoke all on function public.submit_content_report(text,uuid,uuid,uuid,text,text,text[]) from public;
+drop function if exists public.submit_content_report(text,uuid,uuid,uuid,text,text);
+revoke all on function public.submit_content_report(text,uuid,uuid,uuid,text,text,text[]) from public, anon;
 grant execute on function public.submit_content_report(text,uuid,uuid,uuid,text,text,text[]) to authenticated;
 notify pgrst,'reload schema';
