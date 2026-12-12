@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import FollowButton from '@/components/follow-button';
 import NotificationsBell from '@/components/notifications-bell';
+import ReportDialog from '@/components/report-dialog';
 
 type FeedComment = {id:string;author_name:string;content:string;created_at:string;parent_wish_id:string|null;likes:number;liked:boolean};
 
@@ -25,6 +26,8 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
   const [saved,setSaved]=useState<string[]>([]);
   const [shareMessage,setShareMessage]=useState('');
   const [reportMessage,setReportMessage]=useState('');
+  const [reportTarget,setReportTarget]=useState<Item|null>(null);
+  const [reportSending,setReportSending]=useState(false);
   const [searchOpen,setSearchOpen]=useState(false);
   const [likedById,setLikedById]=useState<Record<string,boolean>>({});
   const [likesById,setLikesById]=useState<Record<string,number>>({});
@@ -147,14 +150,23 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     if(isAuthenticated){try{await fetch('/api/profile/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',pageId:id,active:!active})});}catch{setError('Не удалось синхронизировать избранное.');}}
   }
 
-  async function reportPost(item:Item) {
+  function reportPost(item:Item) {
     if(!isAuthenticated){setReportMessage('Войдите, чтобы пожаловаться на публикацию.');return;}
-    const choice=window.prompt('Причина жалобы:\n1 — Оскорбления и травля\n2 — Ненависть и дискриминация\n3 — Эротический контент\n4 — Угрозы\n5 — Спам\n6 — Другое','1');
-    if(choice===null)return;
-    const reason=({'1':'harassment','2':'hate','3':'sexual_content','4':'threats','5':'spam','6':'other'} as Record<string,string>)[choice.trim()];
-    if(!reason){setReportMessage('Выберите причину от 1 до 6.');return;}
-    const details=window.prompt('Дополнительные сведения (необязательно):')||'';
-    try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:item.ownerId,pageId:item.id,reason,details})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу.');setReportMessage('Жалоба отправлена модератору.');window.setTimeout(()=>setReportMessage(''),3000);}catch(e){setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.');}
+    setReportMessage('');
+    setReportTarget(item);
+  }
+
+  async function submitReport(reason:string,details:string) {
+    if(!reportTarget||reportSending)return;
+    setReportSending(true);setReportMessage('');
+    try {
+      const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'publication',reportedUserId:reportTarget.ownerId,pageId:reportTarget.id,reason,details})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'Не удалось отправить жалобу. Попробуйте ещё раз.');
+      setReportTarget(null);setReportMessage('Жалоба отправлена модератору. Спасибо, что помогаете сохранять безопасность WWishes.');
+      window.setTimeout(()=>setReportMessage(''),5000);
+    } catch(e) { setReportMessage(e instanceof Error?e.message:'Не удалось отправить жалобу.'); }
+    finally { setReportSending(false); }
   }
 
   async function sharePost(item:Item) {
@@ -165,7 +177,7 @@ export default function ExploreClient({items:initialItems,initialHasMore,isAuthe
     } catch { /* Пользователь мог закрыть системное окно отправки. */ }
   }
 
-  return <div className="social-layout">
+  return <div className="social-layout">\n    <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error="" onClose={()=>setReportTarget(null)} onSubmit={(reason,details)=>void submitReport(reason,details)}/>
     <aside className="social-sidebar" aria-label="Основная навигация">
       <Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>
       <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
