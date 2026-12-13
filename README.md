@@ -2,6 +2,8 @@
 
 Сервис для создания страниц праздников, сбора пожеланий гостей и публикации только одобренных сообщений.
 
+## Ссылка на проект: https://wwishes.vercel.app
+
 ## Стек
 - Next.js 16 App Router, React 19, TypeScript
 - Supabase Auth (email/password, SSR cookies)
