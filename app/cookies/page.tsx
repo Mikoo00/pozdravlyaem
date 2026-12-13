@@ -1,7 +1,7 @@
 import Link from 'next/link';
-export const metadata = { title: 'Политика использования Cookie — Поздравляем!' };
+export const metadata = { title: 'Политика использования Cookie — WWishes' };
 export default function CookiesPage() {
-  return <main className="app-shell"><header className="topbar"><Link className="brand" href="/">поздрав<span>ляем</span><i>✳</i></Link><Link className="nav-link" href="/profile">Настройки</Link></header><article className="legal-page">
+  return <main className="app-shell"><header className="topbar"><Link className="brand" href="/">WWishes<i>✳</i></Link><Link className="nav-link" href="/profile">Настройки</Link></header><article className="legal-page">
     <p className="eyebrow">ПРОЗРАЧНОСТЬ И КОНФИДЕНЦИАЛЬНОСТЬ</p><h1>Политика использования Cookie</h1><p>Дата редакции: 9 декабря 2026 года.</p>
     <div className="legal-warning"><strong>Важно: документ требует заполнения оператором.</strong> До публичного использования необходимо указать фактического оператора сайта, его контакты, проверить регион хранения данных и согласовать документ с юристом. Эта публикация сама по себе не подтверждает соответствие требованиям законодательства.</div>
     <h2>1. Что такое Cookie</h2><p>Cookie — небольшие данные, которые сайт или используемые им сервисы сохраняют в браузере. Они могут поддерживать авторизацию, безопасность сессии и работу функций сайта.</p>
