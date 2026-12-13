@@ -1102,3 +1102,117 @@ button, a, input, textarea, select {
 .social-site-announcement{margin:14px 0;padding:13px 15px;border:1px solid #d8c8a9;border-radius:12px;background:#f4efe3}
 .social-site-announcement span{font-size:9px;letter-spacing:1.6px;font-weight:700;color:var(--gold)}
 .social-site-announcement p{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+
+
+/* WWishes desktop adaptation — wider canvas, balanced columns and calmer spacing.
+   These rules intentionally start above the mobile breakpoint so phone styling stays intact. */
+@media (min-width: 701px) {
+  body { min-width: 360px; }
+  .app-shell, .public-shell {
+    width: min(1360px, calc(100% - 64px));
+    max-width: 1360px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .app-shell { padding-bottom: 36px; }
+  .topbar, .public-nav { min-height: 78px; }
+  .social-layout {
+    width: min(1440px, 100%);
+    grid-template-columns: 224px minmax(0, 700px) 260px;
+    justify-content: center;
+    gap: clamp(26px, 3vw, 48px);
+  }
+  .social-sidebar {
+    padding-top: 38px;
+    padding-right: 14px;
+  }
+  .social-brand { font-size: 29px; margin-bottom: 34px; }
+  .social-nav-item {
+    min-height: 48px;
+    padding: 13px 16px;
+    border-radius: 13px;
+    font-size: 14px;
+    transition: background-color .18s ease, transform .18s ease;
+  }
+  .social-nav-item:hover { transform: translateX(2px); }
+  .social-main { padding-top: 30px; }
+  .social-stories {
+    padding: 20px 22px 18px;
+    margin-bottom: 24px;
+    border-radius: 19px;
+    box-shadow: 0 8px 26px #20251e06;
+  }
+  .social-story-list { gap: 20px; }
+  .social-story-card { flex: 0 0 76px; display: grid; justify-items: center; gap: 7px; }
+  .social-story-ring { width: 64px; height: 64px; }
+  .social-feed-heading { margin: 30px 0 17px; }
+  .social-feed-heading h1 { font-size: 34px; }
+  .social-feed-filters { gap: 10px; margin: 16px 0 20px; }
+  .social-feed-filters button { padding: 9px 13px; font-size: 11px; }
+  .social-post-list { gap: 24px; }
+  .social-post {
+    border-radius: 19px;
+    box-shadow: 0 10px 32px #20251e0a;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .social-post:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px #20251e10;
+  }
+  .social-post-author { padding: 15px 18px; }
+  .social-post-avatar { width: 42px; height: 42px; flex-basis: 42px; }
+  .social-post-author-copy strong { font-size: 13px; }
+  .social-post-author-copy small { font-size: 10px; }
+  .social-post-media { aspect-ratio: 16 / 10; min-height: 360px; max-height: 650px; }
+  .social-post-media-title { font-size: clamp(30px, 3vw, 44px); }
+  .social-post-media-recipient { font-size: 13px; }
+  .social-post-actions { padding: 13px 18px 8px; }
+  .social-post-caption { padding: 0 18px 12px; font-size: 12px; }
+  .social-post-bottom { padding: 12px 18px; }
+  .social-rightbar { padding-top: 58px; }
+  .social-side-card { padding: 20px; border-radius: 17px; }
+  .social-side-card p { font-size: 12px; }
+  .social-rightbar .social-profile-shortcut { padding: 0 4px; }
+  .event-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .event-card { border-radius: 17px; }
+  .event-cover { height: 175px; }
+  .event-content { padding: 18px; }
+  .welcome { padding-top: 56px; }
+  .welcome h1 { font-size: clamp(40px, 4vw, 50px); }
+  .stats { gap: 18px; }
+  .stats article { padding: 20px 22px; }
+  .profile-overview-card, .profile-shortcuts, .settings-shortcuts,
+  .settings-page-panel { max-width: 960px; }
+  .profile-card { max-width: 960px; padding: 34px; gap: 42px; }
+  .profile-avatar { width: 140px; height: 140px; }
+}
+
+@media (min-width: 1200px) {
+  .social-layout {
+    grid-template-columns: 238px minmax(560px, 720px) 280px;
+    gap: 46px;
+  }
+  .social-sidebar { padding-right: 18px; }
+  .social-main { padding-top: 34px; }
+  .social-stories { padding: 22px 24px 20px; }
+  .social-post-media { min-height: 390px; }
+  .event-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1500px) {
+  .app-shell, .public-shell { width: min(1440px, calc(100% - 96px)); max-width: 1440px; }
+  .social-layout {
+    width: min(1520px, 100%);
+    grid-template-columns: 250px minmax(620px, 760px) 290px;
+    gap: 54px;
+  }
+  .social-main { padding-top: 38px; }
+}
+
+@media (min-width: 701px) and (max-width: 1050px) {
+  .social-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 28px; }
+  .social-main { max-width: 700px; }
+  .social-stories { padding: 16px; }
+  .social-post-media { min-height: 320px; }
+  .app-shell, .public-shell { width: calc(100% - 48px); }
+}
