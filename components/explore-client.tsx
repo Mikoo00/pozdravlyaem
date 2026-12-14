@@ -17,6 +17,19 @@ type Item = {
   coverUrl:string|null; mediaUrl:string|null; mediaType:string|null; views:number; likes:number; createdAt:string; organizer:string; bio:string; avatarUrl:string|null;
 };
 
+
+function NavIcon({name,accent=false}:{name:'home'|'search'|'plus'|'messages'|'profile'|'bell';accent?:boolean}){
+  const common={viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round' as const,strokeLinejoin:'round' as const,'aria-hidden':true as const};
+  return <span className={'social-nav-icon'+(accent?' accent':'')}><svg {...common}>
+    {name==='home'&&<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>}
+    {name==='search'&&<><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></>}
+    {name==='plus'&&<path d="M12 5v14M5 12h14"/>}
+    {name==='messages'&&<><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2A2.5 2.5 0 0 1 4 14.5z"/><path d="M8 8h8M8 12h5"/></>}
+    {name==='profile'&&<><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></>}
+    {name==='bell'&&<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>}
+  </svg></span>;
+}
+
 export default function ExploreClient({items:initialItems,ads=[],announcement='',initialHasMore,isAuthenticated,currentAvatarUrl,members}:{items:Item[];ads?:SponsoredAd[];announcement?:string;initialHasMore:boolean;isAuthenticated:boolean;currentAvatarUrl:string|null;members:Member[]}) {
   const [items,setItems]=useState(initialItems);
   const [query,setQuery]=useState('');
@@ -207,12 +220,12 @@ export default function ExploreClient({items:initialItems,ads=[],announcement=''
     <ReportDialog open={Boolean(reportTarget)} busy={reportSending} error={reportMessage} onClose={()=>setReportTarget(null)} onSubmit={(reason,details,files)=>void submitReport(reason,details,files)}/>
     <aside className="social-sidebar" aria-label="Основная навигация">
       <Link href="/explore" className="social-brand">WWishes<span>✳</span></Link>
-      <Link className="social-nav-item active" href="/explore"><span>⌂</span>Лента</Link>
-      <button className="social-nav-item" onClick={()=>{setSearchOpen(v=>!v);window.setTimeout(()=>searchRef.current?.focus(),80);}}><span>⌕</span>Поиск</button>
-      <Link className="social-nav-item" href="/dashboard"><span>＋</span>Создать</Link>
-      {isAuthenticated&&<Link className="social-nav-item" href="/notifications"><span>♧</span>Уведомления</Link>}
-      <Link className="social-nav-item" href={isAuthenticated?'/messages':'/login'}><span>✉</span>Сообщения</Link>
-      <Link className="social-nav-item" href={isAuthenticated?'/profile':'/login'}><span>◉</span>Профиль</Link>
+      <Link className="social-nav-item active" href="/explore"><NavIcon name="home"/>Лента</Link>
+      <button className="social-nav-item" onClick={()=>{setSearchOpen(v=>!v);window.setTimeout(()=>searchRef.current?.focus(),80);}}><NavIcon name="search"/>Поиск</button>
+      <Link className="social-nav-item" href={isAuthenticated?'/dashboard':'/login'}><NavIcon name="plus" accent/>Создать</Link>
+      {isAuthenticated&&<Link className="social-nav-item" href="/notifications"><NavIcon name="bell"/>Уведомления</Link>}
+      <Link className="social-nav-item" href={isAuthenticated?'/messages':'/login'}><NavIcon name="messages"/>Сообщения</Link>
+      <Link className="social-nav-item" href={isAuthenticated?'/profile':'/login'}><NavIcon name="profile"/>Профиль</Link>
       <div className="social-sidebar-note">Тёплые слова объединяют.</div>
     </aside>
 
