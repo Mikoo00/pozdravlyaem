@@ -27,6 +27,7 @@ export default async function ProfilePage(){
    </nav>
   </header>
   <section className="profile-intro">
+   <Link href="/explore" className="profile-page-back" aria-label="Назад к ленте"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span>Назад</span></Link>
    <p className="eyebrow">ВАША СТРАНИЦА</p><h1>Мой профиль</h1>
    <p className="muted">Ваша страница и информация о вас.</p>
   </section>
