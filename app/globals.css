@@ -1326,3 +1326,25 @@ button, a, input, textarea, select {
   .messages-shell { width: calc(100% - 40px); }
   .messages-layout { grid-template-columns: 280px minmax(0, 1fr); }
 }
+
+
+/* Consistent page navigation and screenshot-reported messages header fix */
+.page-backbar{width:min(1240px,calc(100% - 40px));height:38px;margin:0 auto;display:flex;align-items:center}
+.page-back-button,.profile-page-back,.messages-page-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--green);font-size:12px;font-weight:700;text-decoration:none}
+.page-back-button{padding:7px 11px}
+.page-back-button svg,.profile-page-back svg,.messages-page-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.page-back-button:hover,.profile-page-back:hover,.messages-page-back:hover{background:var(--soft)}
+.profile-page-back{width:max-content;padding:8px 11px;margin:0 0 15px}
+.profile-intro{padding-top:30px}
+.messages-brand-group{display:flex;align-items:center;gap:13px}
+.messages-page-back{width:38px;height:38px;padding:0;cursor:pointer}
+.messages-header{min-height:48px}
+@media(max-width:700px){
+ .page-backbar{width:calc(100% - 28px);height:34px}
+ .page-back-button{padding:6px 9px}
+ .profile-page-back{margin-bottom:12px}
+ .profile-intro{padding-top:20px}
+ .messages-shell{padding-top:12px}
+ .messages-header{margin-bottom:16px}
+ .messages-page-back{width:36px;height:36px}
+}
