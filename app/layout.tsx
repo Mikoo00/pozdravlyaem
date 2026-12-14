@@ -7,6 +7,7 @@ import CookieNotice from '@/components/cookie-notice';
 import SiteFooter from '@/components/site-footer';
 import PwaInstall from '@/components/pwa-install';
 import AppBottomNav from '@/components/app-bottom-nav';
+import PageBackButton from '@/components/page-back-button';
 import ViewportHeight from '@/components/viewport-height';
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         <ViewportHeight />
         <SitePreferencesProvider>
+          <PageBackButton />
           {children}
           <AppBottomNav />
           <SiteFooter />
